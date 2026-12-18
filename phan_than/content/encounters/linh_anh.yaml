@@ -1,0 +1,17 @@
+- id: ev.phan_than_linh_anh
+  kind: chien_dau
+  ten: Bóng không màu
+  tags:
+    noi: [hoang_da]
+    canh_gioi: [0, 5]
+  weight: 2
+  text: >
+    Ở bãi đá ngoài {dia_danh}, có một bóng người đứng im, quanh nó cỏ cây như bị rút hết màu. Nó quay đầu lại, gương mặt mờ nhòe, rồi chậm rãi giơ tay.
+  choices:
+    - text: Nghênh chiến
+      effects:
+        - combat: enemy.phan_than_linh_anh
+    - text: Lùi đi
+      effects:
+        - time: 0.01
+        - log: Ngươi lùi khỏi bãi đá, cảm giác có ai đó vẫn nhìn theo sau gáy.

@@ -1,0 +1,12 @@
+# Mod Bảo Vật Nghịch Thiên 2.0: 7 bảo vật + 1 công pháp luyện thể, phẩm 8 (Nghịch Thiên), vô sắc.
+# Id mới của mod phải là <tiền tố>.bao_vat_nt_<tên>.
+id: bao_vat_nt
+name: Bảo Vật Nghịch Thiên
+version: 2.9.0
+api_version: 1
+author: Khoi
+description: |
+  Thêm 7 bảo vật Nghịch Thiên (phẩm 8), đều vô sắc và chiếm 1 ô trên kinh mạch:
+  Hỗn Độn Chung, Bàn Cổ Phiên, Khai Thiên Thần Phủ, Thái Cực Đồ, Thí Thần Thương, Tạo Hóa Ngọc Điệp, Hỗn Độn Thanh Liên.
+  Thêm công pháp luyện thể Cửu Chuyển Huyền Công (vô sắc, 1 ô).
+  Mỗi vật có chiêu và hiệu ứng riêng (như dị bảo gốc), rơi ngẫu nhiên như dị bảo (gắn nhãn di_bao). Lấy vật bằng Cheat Mod (lọc "Nghịch Thiên").

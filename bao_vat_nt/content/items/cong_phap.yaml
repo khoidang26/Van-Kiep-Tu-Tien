@@ -1,0 +1,21 @@
+# Công pháp luyện thể Nghịch Thiên (phẩm 8), vô sắc, 1 ô trên kinh mạch. Icon: img/vat/bao_vat_nt_cuu_chuyen_huyen_cong.webp
+- id: item.bao_vat_nt_cuu_chuyen_huyen_cong
+  goi_y: Chín lần chuyển thân, chín lần lột xác, thân thể luyện thành thứ không gì phá nổi.
+  ten: Cửu Chuyển Huyền Công
+  loai: cong_phap
+  pham_cap: 8
+  canh_gioi: 2
+  he: [vo_sac]
+  hinh: ["X"]
+  tag: [di_bao, the]
+  linh_luc: 4.5
+  bi_dong:
+    ho_the: 0.15
+    khi_huyet: 0.3
+    toc_do: 0.4
+    chi_so: { can_cot: 3, ngo_tinh: 2 }
+  net:
+    - { on: turnStart, do: heal, ratio: 0.1, base: maxHp }
+    - { on: struck, when: { selfHpBelow: 0.3 }, once: true, do: shield, ratio: 1.0, base: maxHp }
+  gia: 11000
+  mo_ta: Công pháp luyện thể tối thượng, chín lần chuyển hóa, mỗi lần thân thể lại cứng cỏi hơn một bậc. Người tu căn cốt vững như núi, huyết khí dồi dào, ngộ tính sáng hơn, tu luyện nhanh hơn người. Đầu mỗi hiệp khí huyết tự phục hồi, lâm nguy thì kim thân hiện ra che chở.

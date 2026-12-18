@@ -1,0 +1,134 @@
+# 6 bảo vật Nghịch Thiên (phẩm 8). Vô sắc, hình 1 ô ("X") trên kinh mạch. Icon: img/vat/bao_vat_nt_<tên>.webp
+- id: item.bao_vat_nt_hon_don_chung
+  goi_y: Tiếng chuông đầu tiên vang lên giữa hỗn độn, đến nay vẫn chưa tắt.
+  ten: Hỗn Độn Chung
+  loai: phap_khi
+  pham_cap: 8
+  canh_gioi: 2
+  he: [vo_sac]
+  hinh: ["XX","XX"]
+  tag: [di_bao]
+  bi_dong:
+    khi_huyet: 0.18
+    ho_the: 0.16
+    khang_tam_ma: 0.08
+  chieu: { ten: Trấn Áp Thời Không, phi: 5, hoi: 3, uy: 2.0, dang: thu, shieldTurns: 3, effects: [{ kind: reflect, turns: 3, chance: 1, ratio: 0.3, whileShield: true }, { kind: endure, turns: 2, chance: 1, ratio: 0.3 }] }
+  net:
+    - { on: battleStart, do: shield, ratio: 0.2, base: maxHp }
+    - { on: struck, do: momentum, momentum: dia, max: 4, ratio: 0.12, release: { he: [vo_sac] } }
+  gia: 30000
+  mo_ta: Chuông trấn giữa hỗn độn, một tiếng ngân vang đủ che chở chủ nhân khỏi vạn pháp, vạn kiếp. Gõ chuông, giáp ảo hiện ra ba lượt, kẻ nào đánh vào đều bị phản đòn, tiếng chuông còn giữ chủ nhân khỏi chết.
+- id: item.bao_vat_nt_ban_co_phien
+  goi_y: Mảnh rìu khai thiên hóa thành cờ, một phất là trời đất phân đôi.
+  ten: Bàn Cổ Phiên
+  loai: phap_khi
+  pham_cap: 8
+  canh_gioi: 2
+  he: [vo_sac]
+  hinh: ["XXX",".X.",".X."]
+  tag: [di_bao]
+  bi_dong:
+    phap_luc: 0.08
+    ho_the: 0.04
+    chi_so: { can_cot: 6 }
+  chieu: { ten: Hỗn Độn Sát Khí, phi: 8, hoi: 3, uy: 1.1, dang: cong, scope: spread, effects: [{ kind: bleed, turns: 3, chance: 0.85, ratio: 0.15 }], bonusIf: { when: { targetHpBelow: 0.5 }, add: 0.25 } }
+  net:
+    - { on: hit, chance: 0.25, do: damage, ratio: 0.5, base: dealt }
+    - { on: hit, do: effect, effect: { kind: shieldBreak, turns: 2, chance: 0.75, ratio: 0.5 } }
+  gia: 30000
+  mo_ta: Cờ do một mảnh rìu khai thiên hóa thành, phất lên thì thanh trọc phân tách. Một nhát khai thiên quét ngang lan ra nhiều kẻ địch cùng lúc, gây trọng thương chảy máu, nhát nào cũng có thể phá thuẫn, đòn nào cũng có thể chí mạng.
+- id: item.bao_vat_nt_thai_cuc_do
+  goi_y: Âm dương luân chuyển trong một bức đồ, ai thấu được thì thấu đạo.
+  ten: Thái Cực Đồ
+  loai: phap_khi
+  pham_cap: 8
+  canh_gioi: 2
+  he: [vo_sac]
+  hinh: ["XX","XX"]
+  tag: [di_bao]
+  bi_dong:
+    khang_tam_ma: 0.1
+    chi_so: { ngo_tinh: 5, than_thuc: 5, dao_tam: 4 }
+  chieu: { ten: Vạn Pháp Bất Xâm, phi: 4, hoi: 3, uy: 1.8, dang: thu, shieldTurns: 2, effects: [{ kind: endure, turns: 2, chance: 1, ratio: 0.3 }] }
+  net:
+    - { on: shieldBroken, do: heal, ratio: 0.1, base: maxHp }
+    - { on: struck, when: { selfShield: true }, chance: 0.6, do: effect, effect: { kind: decay, turns: 2, chance: 0.7, ratio: 0.2 } }
+  gia: 30000
+  mo_ta: Một bức đồ âm dương xoay chuyển, người cầm nó nhìn thấu đạo lý, tâm cảnh viên mãn. Triển khai đồ, âm dương hóa thành giáp ảo hộ thể, kẻ nào đánh vào giáp bị tuyệt hồi, bất khuất không ngã. Vạn pháp bất xâm.
+- id: item.bao_vat_nt_thi_than_thuong
+  goi_y: Ngọn thương sinh ra chỉ để giết thần.
+  ten: Thí Thần Thương
+  loai: phap_khi
+  pham_cap: 8
+  canh_gioi: 2
+  he: [vo_sac]
+  hinh: ["X","X","X","X"]
+  tag: [di_bao]
+  bi_dong:
+    vu_khi_uy: { kiem: 0.06, dao: 0.06, trong_binh: 0.06, am_khi: 0.06 }
+    chi_so: { than_phap: 4 }
+  chieu: { ten: Tru Thần Nhất Thích, phi: 6, hoi: 1, uy: 1.5, dang: cong, pierce: 0.3, effects: [{ kind: detonate, turns: 1, chance: 1, ratio: 1, kinds: [bleed] }, { kind: bleed, turns: 3, chance: 0.85, ratio: 0.15 }], bonusIf: { when: { targetHpBelow: 0.4 }, add: 0.35 } }
+  net:
+    - { on: hit, do: effect, effect: { kind: decay, turns: 2, chance: 0.75, ratio: 0.2 } }
+    - { on: hit, do: effect, effect: { kind: sunder, turns: 3, chance: 0.75, ratio: 0.15 } }
+  gia: 30000
+  mo_ta: Ngọn thương sinh ra để giết thần, sát khí ngưng đọng không tan. Một thương đâm ra làm vết máu cũ nổ tung rồi chảy máu mới, xuyên giáp, nhát nào cũng phá giáp, vết thương khó lành, thần cũng khó tránh đòn chí mạng.
+- id: item.bao_vat_nt_tao_hoa_ngoc_diep
+  goi_y: Ngọc điệp ghi lại một đường sinh cơ của tạo hóa.
+  ten: Tạo Hóa Ngọc Điệp
+  loai: phap_khi
+  pham_cap: 8
+  canh_gioi: 2
+  he: [vo_sac]
+  hinh: ["XX"]
+  tag: [di_bao]
+  linh_luc: 2
+  bi_dong:
+    dot_pha: 0.04
+    toc_do: 1.0
+    chi_so: { khi_van: 4, ngo_tinh: 8 }
+  noi_tai: { be_quan_linh_khi: 1, hai_duoc_them: 1, luyen_dan_them: 1 }
+  net:
+    - { on: turnStart, every: 2, do: heal, ratio: 0.12, base: maxHp }
+    - { on: kill, do: spirit, ratio: 0.25 }
+  gia: 30000
+  mo_ta: Ngọc điệp ghi lại một đường sinh cơ của trời đất, chủ nhân mang theo thì khí vận hanh thông, ngộ đạo như có thần trợ, linh lực cũng tự hồi phục thêm; bế quan linh khí dày hơn, hái thêm dược, luyện đan thêm một viên.
+- id: item.bao_vat_nt_hon_don_thanh_lien
+  goi_y: Đóa sen xanh nở giữa hỗn độn, gột sạch mọi tâm ma.
+  ten: Hỗn Độn Thanh Liên
+  loai: phap_khi
+  pham_cap: 8
+  canh_gioi: 2
+  he: [vo_sac]
+  hinh: ["XX","XX"]
+  tag: [di_bao]
+  bi_dong:
+    khi_huyet: 0.12
+    khang_tam_ma: 0.12
+    chi_so: { dao_tam: 4 }
+  chieu: { ten: Thanh Liên Hóa Sinh, phi: 5, hoi: 3, uy: 1.5, dang: hoi_phuc, scope: allies, effects: [{ kind: regen, scope: allies, turns: 3, chance: 1, ratio: 0.3 }, { kind: cleanse, turns: 1, chance: 1, count: 1 }] }
+  net:
+    - { on: turnStart, do: shield, ratio: 0.12, base: maxHp }
+  noi_tai: { linh_dien_toc: 0.6 }
+  gia: 30000
+  mo_ta: Đóa sen xanh nở giữa hỗn độn, hương thơm gột sạch tâm ma. Sen nở, thương thế lành dần cả phe, một ác hiệu trên người được tịnh hóa; mỗi hiệp giáp ảo sinh ra che chắn thân thể, ruộng linh lớn nhanh hơn.
+- id: item.bao_vat_nt_khai_thien_than_phu
+  goi_y: Nhát rìu đầu tiên bổ đôi hỗn độn, cán rìu còn hằn dấu tay người khai thiên.
+  ten: Khai Thiên Thần Phủ
+  loai: phap_khi
+  pham_cap: 8
+  canh_gioi: 2
+  he: [vo_sac]
+  hinh: ["XX","XX","X."]
+  tag: [di_bao]
+  vu_khi: trong_binh
+  bi_dong:
+    khi_huyet: 0.1
+    vu_khi_uy: { trong_binh: 0.2 }
+    chi_so: { can_cot: 4, than_phap: 2 }
+  chieu: { ten: Khai Thiên Nhất Phủ, phi: 6, hoi: 3, uy: 2.0, dang: cong, pierce: 0.6, effects: [{ kind: sunder, turns: 3, chance: 0.75, ratio: 0.15 }], consume: { status: sunder, ratio: 0.5 } }
+  net:
+    - { on: hit, chance: 0.3, do: damage, ratio: 0.5, base: dealt }
+    - { on: hit, when: { targetStatus: sunder }, chance: 0.4, do: damage, ratio: 0.4, base: dealt }
+  gia: 30000
+  mo_ta: Chiếc rìu bổ đôi hỗn độn, tách trời với đất. Một nhát bổ xuống phá giáp xuyên thể, vết giáp vỡ chồng lên nhau càng nhiều thì nhát sau càng nặng, đòn nào cũng có thể chí mạng.

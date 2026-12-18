@@ -1,0 +1,11 @@
+- id: enemy.phan_than_linh_anh
+  ten: Vô Sắc Linh Ảnh
+  loai: yeu_thu
+  canh_gioi: 0
+  he: [am]
+  chieu: [chieu.can_xe]
+  than_phap: 8
+  mo_ta: Một bóng người nhạt như sương, nơi nó đứng thì màu sắc quanh đó cũng phai đi. Tương truyền nó giữ tàn quyết của một vị tu sĩ từng luyện phân thân.
+  roi:
+    - linh_thach: 6
+    - roi_quy: item.phan_than_vo_sac_quyet

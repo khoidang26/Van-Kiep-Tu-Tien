@@ -1,0 +1,38 @@
+# Mod: Nguyên Thần Thứ Hai. id mod (phan_than) phải trùng với id trong main.js.
+# Id mới của mod có dạng <tiền tố>.phan_than_<tên>: item.phan_than_…, enemy.phan_than_…, ev.phan_than_…
+id: phan_than
+name: Nguyên Thần Thứ Hai
+version: 1.4.0
+api_version: 1
+author: Mod người dùng
+description: |
+  Thêm công pháp Nguyên Thần Thứ Hai (tâm pháp vô sắc, chiếm 1 ô kinh mạch, phẩm Địa lên Thần theo tiến độ, yêu cầu Trúc Cơ). Đặt lên lưới kinh mạch thì mỗi lần vào trận
+  sẽ có một nguyên thần thứ hai của chính ngươi đứng cùng phe, dùng đúng chiêu và chỉ số của ngươi. Mạnh dần theo độ thuần thục của công pháp;
+  khi tu luyện đến Viên mãn thì sức chiến đấu bằng bản gốc, và có thể lĩnh ngộ Nhất Khí Hóa Tam Thanh (phẩm Nghịch Thiên) để triệu hồi thêm 2 nguyên thần, tổng cộng 3.
+  Dùng mod.patch (code layer), thử trên bản game đã kiểm tra.
+
+options:
+  - key: vien_man_nam
+    label: Số năm trên lưới để Viên mãn
+    hint: Công pháp phải nằm trên lưới kinh mạch chừng ấy năm (cộng dồn) và đã Đại thành thì nguyên thần mới bằng bản gốc.
+    type: choice
+    default: nhanh
+    choices:
+      - { value: game, label: 500 năm (đúng luật Viên mãn của game) }
+      - { value: trung_binh, label: 200 năm }
+      - { value: nhanh, label: 100 năm }
+      - { value: thu_nghiem, label: 10 năm (để thử mod) }
+  - key: suc_them
+    label: Sức nguyên thần thứ 2 và 3 (% so với nguyên thần đầu)
+    hint: Chỉ có tác dụng sau khi lĩnh ngộ Nhất Khí Hóa Tam Thanh. 100 = bằng nguyên thần đầu.
+    type: number
+    default: 100
+    min: 10
+    max: 100
+    step: 5
+  - key: bao
+    label: Báo khi nguyên thần xuất hiện
+    type: bool
+    default: true
+
+script: main.js

@@ -1,0 +1,32 @@
+# Mod "Hợp Nhất Công Pháp": gộp nhiều công pháp vào một, tăng phẩm và tự chia điểm chỉ số.
+id: hop_cong_phap
+name: Hợp Nhất Công Pháp
+version: 1.7.0
+api_version: 1
+author: Khoi
+description: |
+  Nhận Vô Danh Quyết (phàm phẩm), rồi gộp các công pháp khác vào nó: mỗi công pháp bị gộp cho điểm theo phẩm,
+  bạn tự chia điểm vào pháp lực, tốc độ, khí huyết, hộ thể, kháng tâm ma, đột phá, ẩn tức và các chỉ số.
+  Gộp đủ số lần thì công pháp tăng phẩm (trần chỉ số cũng tăng theo). Mỗi lần gộp tốn công pháp + linh thạch.
+  Mod tạo công pháp biến thể nên khóa Tỉ thí khi đang bật, như mọi mod đổi luật.
+
+options:
+  - key: pham_toi_da
+    label: Phẩm tối đa khi gộp
+    hint: 7 = Thần phẩm, 8 = Nghịch Thiên.
+    type: number
+    default: 8
+    min: 2
+    max: 8
+    step: 1
+
+  - key: he_so_linh_thach
+    label: Hệ số linh thạch mỗi lần gộp
+    hint: Nhân với chi phí gốc. Đặt 0 để gộp không tốn linh thạch.
+    type: number
+    default: 1
+    min: 0
+    max: 100
+    step: 0.5
+
+script: main.js

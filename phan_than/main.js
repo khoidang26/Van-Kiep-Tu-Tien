@@ -1,0 +1,317 @@
+// Mod "Nguyên Thần Thứ Hai" (id phan_than): công pháp item.phan_than_vo_sac_quyet (xem content/items/cong_phap.yaml).
+// Khi công pháp nằm trên lưới kinh mạch, mỗi trận có thêm một phân thân (đồng minh AI) sao chép người chơi.
+// Sức phân thân theo tiến độ luyện: từ SUC_DAU (mới đặt) tới 100% (Viên mãn = bằng bản gốc).
+// Dùng mod.patch (code layer, không có cam kết giữa các bản game): nếu game đổi hàm, sửa lại ở đây.
+
+const ITEM = 'item.phan_than_vo_sac_quyet';
+const NAM_VIEN_MAN = { game: 500, trung_binh: 200, nhanh: 100, thu_nghiem: 10 }; // số năm trên lưới để Viên mãn
+const SUC_DAU = 0.25; // sức phân thân (so với bản gốc) khi vừa đặt công pháp lên lưới
+const DONG_MINH_TOI_DA = 11;
+const TEN = 'Nguyên Thần';
+const SO_TOI_DA = 3; // Nhất Khí Hóa Tam Thanh: tổng 3 nguyên thần
+const dataOf = (run) => run?.modData?.phan_than ?? {};
+const tamThanhOf = (run) => !!dataOf(run).tam_thanh;
+const soOf = (run) => (tamThanhOf(run) ? Math.min(SO_TOI_DA, Math.max(1, Math.floor(dataOf(run).so ?? SO_TOI_DA))) : 1); // dự phòng nếu không đọc được hằng số của game
+
+(window.tuTienMods ??= []).push({
+  id: 'phan_than', // phải trùng id trong mod.yaml
+  boot(tt, mod) {
+    const clone = (v) => (v === undefined ? undefined : structuredClone(v));
+    const dangDat = (nv) => !!nv?.kinhMach?.manh?.some((m) => m.item === ITEM);
+
+    /** Tiến độ luyện: { co, thuanThuc, nam, namCan, p (0..1), vienMan, suc (0..1), bac (tên bậc) } */
+    function tienDo(nv) {
+      const K = tt.core['character/kinh_mach'];
+      const namCan = NAM_VIEN_MAN[mod.options.vien_man_nam] ?? NAM_VIEN_MAN.nhanh;
+      const thuanThuc = K.masteryOf(nv, ITEM); // 0.5 (mới đặt) → 1 (Đại thành)
+      const nam = nv.kinhMach?.wornYears?.[ITEM] ?? 0; // năm cộng dồn nằm trên lưới
+      const a = Math.min(1, Math.max(0, (thuanThuc - 0.5) / 0.5)); // nửa đầu: thuần thục
+      const b = Math.min(1, nam / namCan); // nửa sau: số năm trên lưới
+      const vienMan = thuanThuc >= 1 && nam >= namCan;
+      const p = vienMan ? 1 : Math.min(0.999, 0.5 * a + 0.5 * b);
+      return {
+        co: dangDat(nv),
+        thuanThuc,
+        nam,
+        namCan,
+        p,
+        vienMan,
+        suc: SUC_DAU + (1 - SUC_DAU) * p,
+        bac: vienMan ? 'Viên mãn' : K.masteryTier(thuanThuc),
+      };
+    }
+
+    // Công pháp rơi dễ hơn từ Vô Sắc Linh Ảnh (mặc định của "rơi hiếm" khá thấp)
+    mod.modify('dropChance', ({ item, value }) => {
+      const id = typeof item === 'string' ? item : item?.id;
+      return id === ITEM ? Math.max(value, 0.35) : value;
+    });
+
+    // Phẩm hiển thị theo tiến độ: Địa → Thiên → Tiên → Thần (Viên mãn). Phẩm gốc trong dữ liệu giữ Địa,
+    // nên yêu cầu cảnh giới (Trúc Cơ) không đổi khi lên phẩm.
+    // Màu lấy thẳng từ biến CSS của game (--pham-N) để luôn đúng màu phẩm; chỉ dùng màu dự phòng khi không đọc được
+    const MAU_DU = { 4: '#9b59d0', 5: '#5fb0ff', 6: '#f06ab4', 7: '#e04a3f', 8: '#ffb02e' };
+    const mauGame = (n) => {
+      try { return getComputedStyle(document.documentElement).getPropertyValue(`--pham-${n}`).trim() || MAU_DU[n]; } catch { return MAU_DU[n]; }
+    };
+    const TEN_PHAM = { 4: 'Địa phẩm', 5: 'Thiên phẩm', 6: 'Tiên phẩm', 7: 'Thần phẩm', 8: 'Nghịch Thiên phẩm' };
+    const PHAM = [4, 5, 6, 7, 8].map((n) => ({ pham: n, ten: TEN_PHAM[n], get mau() { return mauGame(n); } }));
+    const phamHienTai = () => {
+      const nv = tt.state().run?.nhanVat;
+      if (!nv || !nv.kinhMach?.daLinhNgo?.includes(ITEM)) return PHAM[0];
+      const td = tienDo(nv);
+      if (td.vienMan) return tamThanhOf(tt.state().run) ? PHAM[4] : PHAM[3];
+      if (td.thuanThuc >= 0.999) return PHAM[2];
+      if (td.thuanThuc >= 0.5 + 1 / 3 + 1e-6) return PHAM[1];
+      return PHAM[0];
+    };
+    const idOf = (item) => (typeof item === 'string' ? item : item?.id);
+
+    // Hai hook hiển thị phẩm dưới đây là thử nghiệm: nếu game không có hook này thì bỏ qua, không làm hỏng mod.
+    try {
+      mod.modify('itemTile', ({ item, value }) => {
+        if (idOf(item) !== ITEM) return value;
+        try { const p = phamHienTai(); return { ...value, pham: p.pham, color: p.mau }; } catch { return value; }
+      });
+    } catch (e) { mod.log('bỏ qua hook itemTile:', e); }
+    try {
+      mod.modify('itemCard', ({ item, value }) => {
+        if (idOf(item) !== ITEM) return value;
+        try { const p = phamHienTai(); return { ...value, pham: { label: p.ten, color: p.mau } }; } catch { return value; }
+      });
+    } catch (e) { mod.log('bỏ qua hook itemCard:', e); }
+
+    // Dòng mô tả thêm trên thẻ công pháp
+    mod.modify('itemTooltip', ({ item, value }) => {
+      if (idOf(item) !== ITEM) return value;
+      let ten = PHAM[0].ten;
+      try { ten = phamHienTai().ten; } catch { /* giữ mặc định */ }
+      return [
+        ...(Array.isArray(value) ? value : []),
+        `Phẩm hiện tại: ${ten}. Lên phẩm theo bậc: Tiểu thành → Thiên phẩm, Đại thành → Tiên phẩm, Viên mãn → Thần phẩm, lĩnh ngộ Nhất Khí Hóa Tam Thanh → Nghịch Thiên phẩm.`,
+        'Yêu cầu tu luyện: Trúc Cơ, không đổi dù phẩm cao hơn.',
+        `Vào trận: sinh một nguyên thần thứ hai của ngươi, sức ${Math.round(SUC_DAU * 100)}% khi mới đặt, tăng theo độ thuần thục và số năm nằm trên lưới.`,
+        'Viên mãn: nguyên thần có khí huyết, pháp lực, chiêu thức bằng bản gốc.',
+        'Sau Viên mãn có thể lĩnh ngộ Nhất Khí Hóa Tam Thanh (Nghịch Thiên phẩm): triệu hồi thêm 2 nguyên thần, tổng cộng 3.',
+      ];
+    });
+
+    // Hành động của nút "Nhận công pháp": cho vật vào túi
+    mod.addAction('nhan_cong_phap', (ctx) => {
+      tt.core['kernel/effects'].applyEffects([{ add_item: ITEM }], ctx);
+      return 'khong_tick';
+    });
+
+    // Hành động của nút "Tăng tiến độ": lên một bậc thuần thục; hết bậc thì cộng đủ số năm để Viên mãn
+    mod.addAction('tang_tien_do', (ctx) => {
+      const km = ctx.run.nhanVat.kinhMach;
+      const loi = (t) => new (tt.core['kernel/context'].LoiNguoiChoi)(t);
+      if (!km.daLinhNgo?.includes(ITEM)) throw loi('Cần có công pháp và đặt lên lưới kinh mạch ít nhất một lần trước.');
+      const m = tt.core['character/kinh_mach'].masteryOf(ctx.run.nhanVat, ITEM);
+      if (m < 0.999) {
+        const moc = [0.5 + 0.5 / 3, 0.5 + 1 / 3, 1]; // Nhập môn, Tiểu thành, Đại thành (Sơ khuy là 0.5)
+        km.mastery = { ...(km.mastery ?? {}), [ITEM]: moc.find((x) => x > m + 1e-6) };
+      } else {
+        const can = NAM_VIEN_MAN[mod.options.vien_man_nam] ?? NAM_VIEN_MAN.nhanh;
+        if ((km.wornYears?.[ITEM] ?? 0) >= can) throw loi('Công pháp đã Viên mãn.');
+        km.wornYears = { ...(km.wornYears ?? {}), [ITEM]: can };
+      }
+      return 'khong_tick';
+    });
+
+    // Viên mãn rồi thì lĩnh ngộ Nhất Khí Hóa Tam Thanh; sau đó mỗi lần bấm là đổi số nguyên thần vào trận (1 → 2 → 3 → 1)
+    mod.addAction('tam_thanh', (ctx, args, h) => {
+      const loi = (t) => new (tt.core['kernel/context'].LoiNguoiChoi)(t);
+      const nv = ctx.run.nhanVat;
+      const d = h.data() ?? {};
+      if (args?.chiLinhNgo && d.tam_thanh) throw loi('Đã lĩnh ngộ Nhất Khí Hóa Tam Thanh rồi.');
+      if (!d.tam_thanh) {
+        if (!nv.kinhMach?.daLinhNgo?.includes(ITEM)) throw loi('Cần lĩnh ngộ công pháp trước.');
+        if (!tienDo(nv).vienMan) throw loi('Cần tu luyện công pháp đến Viên mãn mới lĩnh ngộ được Nhất Khí Hóa Tam Thanh.');
+        h.setData({ ...d, tam_thanh: true, so: SO_TOI_DA });
+      } else {
+        const so = Math.min(SO_TOI_DA, Math.max(1, Math.floor(d.so ?? SO_TOI_DA)));
+        h.setData({ ...d, so: so >= SO_TOI_DA ? 1 : so + 1 });
+      }
+      return 'khong_tick';
+    });
+
+    // Cốt lõi: thêm nguyên thần thứ hai (và sau Nhất Khí Hóa Tam Thanh: tổng 3) vào phe người chơi lúc dựng các bên của trận
+    mod.patch('core/combat/setup', 'dungCacBen', (goc) => (ctx, req) => {
+      const out = goc(ctx, req);
+      try {
+        const nv = ctx.run?.nhanVat;
+        if (!nv || !dangDat(nv) || !out?.ta || !Array.isArray(out.dm)) return out;
+        let toiDa = DONG_MINH_TOI_DA;
+        try { toiDa = tt.core['balance/combat'].DONG_MINH_TOI_DA ?? toiDa; } catch { /* giữ dự phòng */ }
+
+        const td = tienDo(nv);
+        const ta = out.ta;
+        const S = tt.core['combat/setup'];
+        const so = soOf(ctx.run);
+        const sucThem = Math.min(100, Math.max(10, Number(mod.options.suc_them ?? 100))) / 100;
+
+        for (let i = 0; i < so; i++) {
+          if (out.dm.length >= toiDa) break;
+          const k = i === 0 ? td.suc : td.suc * sucThem; // nguyên thần thêm có thể yếu hơn theo tùy chọn
+          const ten = i === 0 ? `${ta.ten} (${TEN})` : `${ta.ten} (${TEN} ${i + 1})`;
+
+          // Dựng sẵn một đồng minh hợp lệ cùng cảnh giới (đúng đường game dựng đồng hành), rồi chép người chơi lên.
+          const u = S.taoDongMinh(
+            { ten, canhGioi: nv.canhGioi, tieuCanhGioi: nv.tieuCanhGioi, he: ta.he?.[0] ?? 'kim', power: 1 },
+            ctx.content,
+          );
+          u.ten = ten;
+          u.he = [...ta.he];
+          u.toc = ta.toc;
+          u.bac = ta.bac;
+          u.hoThe = ta.hoThe;
+          u.khiHuyetToiDa = Math.max(1, Math.round(ta.khiHuyetToiDa * k));
+          u.khiHuyet = u.khiHuyetToiDa;
+          if (typeof ta.spellPower === 'number') u.spellPower = ta.spellPower * k;
+          if (typeof ta.bodyPower === 'number') u.bodyPower = ta.bodyPower * k;
+          if (ta.effectResist !== undefined) u.effectResist = ta.effectResist;
+          if (ta.kindResist) u.kindResist = clone(ta.kindResist);
+          if (ta.perks) u.perks = clone(ta.perks);
+
+          // Chiêu: chép chiêu của người chơi, bỏ chiêu bản mệnh / tế huyết / bắt thú / lệnh ngự linh (chỉ có nghĩa với bản thể)
+          const chieu = (ta.chieu ?? [])
+            .filter((c) => !c.natal && !c.breakNatal && !c.bloodYears && !c.bat && !c.lenh)
+            .map((c) => clone(c));
+          if (chieu.length) {
+            u.chieu = chieu;
+            u.hoi = {};
+            const dau = chieu[0].id ?? 'quyen';
+            u.yDinh = dau;
+            u.keHoach = [dau, 'quyen'];
+          }
+          if (typeof ta.linhLucToiDa === 'number') {
+            u.linhLucToiDa = ta.linhLucToiDa;
+            u.linhLuc = ta.linhLuc;
+            u.linhLucMoiLuot = ta.linhLucMoiLuot;
+          }
+          u.doDung = [];
+
+          out.dm.push(u);
+          mod.log(`${ten} vào trận: sức ${Math.round(k * 100)}% (${td.bac})`);
+        }
+      } catch (e) {
+        mod.log('không dựng được nguyên thần, bỏ qua:', e);
+      }
+      return out;
+    });
+  },
+
+  ready(tt, mod) {
+    const K = () => tt.core['character/kinh_mach'];
+    const namCan = () => ({ game: 500, trung_binh: 200, nhanh: 100, thu_nghiem: 10 })[mod.options.vien_man_nam] ?? 100;
+    const tom = () => {
+      const nv = tt.state().run?.nhanVat;
+      if (!nv) return null;
+      const co = !!nv.kinhMach?.manh?.some((m) => m.item === ITEM);
+      const thuanThuc = K().masteryOf(nv, ITEM);
+      const nam = nv.kinhMach?.wornYears?.[ITEM] ?? 0;
+      const can = namCan();
+      const vienMan = thuanThuc >= 1 && nam >= can;
+      const p = vienMan ? 1 : Math.min(0.999, 0.5 * Math.min(1, Math.max(0, (thuanThuc - 0.5) / 0.5)) + 0.5 * Math.min(1, nam / can));
+      const run = tt.state().run;
+      return { tam: tamThanhOf(run), so: soOf(run), m: thuanThuc, co, nam, can, vienMan, suc: 0.25 + 0.75 * p, bac: vienMan ? 'Viên mãn' : K().masteryTier(thuanThuc), daLinhNgo: nv.kinhMach?.daLinhNgo?.includes(ITEM) };
+    };
+
+    if (mod.options.bao) {
+      tt.on('combatStart', () => {
+        const t = tom();
+        if (t?.co) tt.ui.toast(`${t.so > 1 ? `${t.so} nguyên thần` : 'Nguyên thần thứ hai'} hiện ra: sức ${Math.round(t.suc * 100)}% bản thể (${t.bac})`);
+      });
+    }
+
+    // Hộp nhỏ trong nút "Mod": tiến độ + hai nút
+    const chay = (ten, args = {}) => {
+      try { tt.game.modAction('phan_than', ten, args); return true; } catch (e) { tt.ui.toast(String(e?.message ?? e)); return false; }
+    };
+    const nhan = (t) => {
+      if (!t || t.vienMan) return 'Đã Viên mãn';
+      if (t.m < 0.999) return `Tăng tiến độ → ${['Nhập môn', 'Tiểu thành', 'Đại thành'][t.m < 0.58 ? 0 : t.m < 0.75 ? 1 : 2]}`;
+      return 'Tăng tiến độ → Viên mãn';
+    };
+    const nhanTam = (t) => {
+      if (!t || !t.daLinhNgo) return 'Nhất Khí Hóa Tam Thanh (cần Viên mãn)';
+      if (t.tam) return `Nguyên thần vào trận: ${t.so}/3 (bấm để đổi)`;
+      return t.vienMan ? 'Lĩnh ngộ Nhất Khí Hóa Tam Thanh' : 'Nhất Khí Hóa Tam Thanh (cần Viên mãn)';
+    };
+    // Dựng nội dung hộp trong nút Mod góc dưới phải
+    const dung = (el, tt2) => {
+      const chu = document.createElement('div');
+      const hang = document.createElement('div');
+      hang.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px';
+      const bNhan = tt2.ui.kit.button({ text: 'Nhận công pháp', kind: 'flat', size: 'sm', onClick: () => chay('nhan_cong_phap') });
+      const bTang = tt2.ui.kit.button({ text: 'Tăng tiến độ', kind: 'flat', size: 'sm', onClick: () => chay('tang_tien_do') });
+      const bTam = tt2.ui.kit.button({ text: 'Nhất Khí Hóa Tam Thanh', kind: 'flat', size: 'sm', onClick: () => chay('tam_thanh') });
+      hang.append(bNhan, bTang, bTam);
+      el.append(chu, hang);
+      const ve = () => {
+        const t = tom();
+        if (!t || !t.daLinhNgo) chu.textContent = 'Chưa lĩnh ngộ công pháp';
+        else if (!t.co) chu.textContent = 'Chưa đặt lên kinh mạch';
+        else chu.textContent = `${t.tam ? 'Nghịch Thiên · ' : ''}${t.bac} · ${t.so} nguyên thần · sức ${Math.round(t.suc * 100)}% · ${Math.floor(t.nam)}/${t.can} năm`;
+        bTang.update({ text: nhan(t) });
+        bTam.update({ text: nhanTam(t) });
+      };
+      ve();
+      return tt2.subscribe(ve);
+    };
+    const o = mod.ui.addDock({
+      id: 'phan_than',
+      title: 'Nguyên Thần Thứ Hai',
+      mount(el, tt2) { return dung(el, tt2); },
+    });
+
+    // ---- Nút "Lĩnh ngộ" cạnh nút Khóa, chỉ trên thẻ của công pháp này (game không có chỗ cắm cho mod ở hàng nút gốc nên chèn vào DOM) ----
+    const norm = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const isKhoa = (b) => ['khóa', 'khoá', 'mở khóa', 'mở khoá'].includes(norm(b.textContent));
+    const TEN_CP = norm('Nguyên Thần Thứ Hai');
+    const laTheCuaTa = (card) => {
+      const text = norm(card.textContent);
+      // đúng tên món, đúng là tâm pháp, và có dòng đặc trưng của mod
+      return text.includes(TEN_CP) && text.includes('tâm pháp') && text.includes('nhất khí hóa tam thanh');
+    };
+    function chenNutLinhNgo() {
+      if (!tt.state().run) return;
+      for (const khoa of document.querySelectorAll('button')) {
+        if (!isKhoa(khoa) || !khoa.parentElement) continue;
+        const row = khoa.parentElement;
+        if (row.querySelector('[data-pt-linhngo]')) continue;
+        let card = row; let ok = false;
+        for (let i = 0; i < 8 && card && !ok; i++) {
+          card = card.parentElement;
+          if (!card) break;
+          if ([...card.querySelectorAll('button')].filter(isKhoa).length > 1) break; // quá thẻ: dừng
+          ok = laTheCuaTa(card);
+        }
+        if (!ok) continue;
+        const btn = khoa.cloneNode(false);
+        btn.removeAttribute('disabled');
+        btn.removeAttribute('title');
+        btn.setAttribute('data-pt-linhngo', '1');
+        btn.textContent = 'Lĩnh ngộ';
+        btn.title = 'Lĩnh ngộ Nhất Khí Hóa Tam Thanh (cần Viên mãn)';
+        btn.addEventListener('click', (e) => {
+          e.preventDefault(); e.stopPropagation();
+          if (chay('tam_thanh', { chiLinhNgo: true })) tt.ui.toast('Đã lĩnh ngộ Nhất Khí Hóa Tam Thanh: Nghịch Thiên phẩm, 3 nguyên thần vào trận');
+        });
+        khoa.after(btn);
+      }
+    }
+    let raf = 0;
+    new MutationObserver(() => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => { raf = 0; try { chenNutLinhNgo(); } catch (e) { mod.log('chèn nút Lĩnh ngộ lỗi', e); } });
+    }).observe(document.body, { childList: true, subtree: true });
+    chenNutLinhNgo();
+
+    tt.subscribe(() => {
+      const t = tom();
+      o.setValue(t?.co ? `${t.so}× ${Math.round(t.suc * 100)}%` : '');
+    });
+  },
+});

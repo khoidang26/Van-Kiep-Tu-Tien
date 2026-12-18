@@ -1,0 +1,14 @@
+# Công pháp Vô Sắc: loai cong_phap, không có chiêu = tâm pháp; hinh ["X"] = chiếm đúng 1 ô kinh mạch; he vo_sac = vô sắc (đặt được mọi ô màu).
+# Phẩm gốc Địa (4), yêu cầu Trúc Cơ (canh_gioi 1: giữ theo ý người dùng, game chỉ cảnh báo). linh_luc 2.75 và giá 1200 nằm trong khung Địa phẩm. Phẩm hiển thị lên Thiên / Tiên / Thần theo tiến độ trong main.js.
+# Tác dụng phân thân nằm trong main.js (mod.patch dungCacBen), không nằm ở YAML.
+- id: item.phan_than_vo_sac_quyet
+  ten: Nguyên Thần Thứ Hai
+  loai: cong_phap
+  pham_cap: 4
+  canh_gioi: 1
+  he: [vo_sac]
+  hinh: ["X"]
+  linh_luc: 2.75
+  tag: [phan_than]
+  gia: 1200
+  mo_ta: Công pháp không nhiễm ngũ sắc, chiếm một huyệt trên kinh mạch. Vào trận, khí vô sắc ngưng thành nguyên thần thứ hai y hệt người luyện, đứng cùng phe mà chiến. Luyện càng thuần càng giống bản thể; đến Viên mãn thì hư thực khó phân, sức chiến đấu ngang bản thể, và có thể lĩnh ngộ Nhất Khí Hóa Tam Thanh để thành ba nguyên thần.

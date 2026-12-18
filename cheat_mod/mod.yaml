@@ -1,0 +1,30 @@
+# Mod Cheat: nút nổi "Cheat Mod" để cộng linh thạch (1k / 5k / 10k) và give vật phẩm (số lượng mặc định 1, bấm vào để đổi).
+id: cheat_mod
+name: Cheat Mod
+version: 4.5.0
+api_version: 1
+author: Khoi
+description: |
+  Nút "Cheat Mod" nổi trong game: cộng nhanh 1k / 5k / 10k linh thạch, give vật phẩm (tìm theo tên, chọn số lượng) và thêm ô túi đồ (mặc định 200 ô), cộng kinh nghiệm luyện đan / phù / bảo / trận pháp, tu vi, chỉ số và hảo cảm đạo lữ / NPC. Tên vật phẩm hiện màu theo phẩm như trong game.
+  Mục "Sắp xếp đồ": chọn kiểu sắp xếp, sắp xếp hành trang ngay hoặc tự động mỗi lần mở bảng Nhân vật.
+  Mục "Ý cảnh": cộng / đặt điểm từng ý cảnh. Mục "Ngự linh": xem, sửa, nhân bản, xóa linh thú / khôi lỗi / cổ / thi…, thêm từ mẫu, tra id, nút "Dò cấu trúc".
+  Có thể ẩn / hiện nút ngay trong bảng (nút Ẩn / Hiện, được nhớ lại sau khi thoát game), trong màn Mods hoặc bấm Alt+C. Bấm ra ngoài bảng để đóng bảng.
+  Mod chạy lệnh qua hành động của mod (không dùng Dev panel) nên không đánh dấu kiếp là "đã chỉnh tay".
+
+options:
+  - key: nut
+    label: Hiện nút Cheat Mod
+    hint: Tắt để ẩn nút nổi. Trong game có thể bấm Alt+C để ẩn / hiện tạm thời.
+    type: bool
+    default: true
+
+  - key: tui_mac_dinh
+    label: Số ô túi đồ mặc định
+    hint: Khi vào kiếp, mod tự nâng túi đồ lên tối thiểu số ô này. Đặt 0 để tắt.
+    type: number
+    default: 200
+    min: 0
+    max: 5000
+    step: 10
+
+script: main.js

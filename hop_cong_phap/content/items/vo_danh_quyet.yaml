@@ -1,0 +1,12 @@
+# Công pháp gốc của mod: phàm phẩm, yếu, nhưng gộp được vô hạn lần.
+- id: item.hop_cong_phap_vo_danh_quyet
+  ten: Vô Danh Quyết
+  loai: cong_phap
+  pham_cap: 1
+  canh_gioi: 0
+  he: [vo_sac]
+  hinh: ["X"]
+  gia: 10
+  linh_luc: 0.5
+  bi_dong: { phap_luc: 0.01 }
+  mo_ta: Quyển khẩu quyết không đầu không đuôi, không ai biết người nào soạn. Tự thân yếu ớt, nhưng ai nuốt thêm công pháp khác vào thì nó lớn dần theo.
