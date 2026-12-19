@@ -29,6 +29,5 @@
     duoc_khang: 0.3
     tho_nhan: 0.3
     dan_tran: 0.5
-    tho_pham_nhan: 100
   net:
     - { on: hit, dang: [cong], do: heal, to: self, base: dealt, ratio: 0.15 }
