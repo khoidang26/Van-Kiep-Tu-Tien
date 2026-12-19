@@ -370,25 +370,65 @@ const fmt = (n) => Number(n).toLocaleString('vi-VN');
       } catch { /* bỏ qua */ }
       try { for (const t of [document, window]) t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true })); } catch { /* bỏ qua */ }
     }
-    mod.ui.addSlot('itemTooltip', {
-      id: 'hop',
-      mount(el, tt2, itemId) {
-        shared.lastTip = itemId;
-        if (!itemId || itemBase(itemId) !== LINEAGE_ID) { el.style.display = 'none'; return; }
-        el.style.cssText = 'margin-top:8px';
-        const btn = tt2.ui.kit.button({
-          text: 'Hợp', kind: 'flat', size: 'sm',
-          onClick: () => {
-            if (dangDeo(itemId) || !(bagOf()[itemId] > 0) || biKhoa(itemId)) { tt2.ui.toast('Hãy tháo công pháp khỏi kinh mạch (và mở khóa nếu đang khóa) rồi mới hợp.'); return; }
-            shared.intent = { base: itemId };
-            closeBag(el.closest('[role="dialog"]') ?? el.parentElement);
-            // mở bảng gộp sau khi hành trang đã đóng (để lệnh đóng không đóng luôn bảng của mod)
-            setTimeout(() => { if (shared.onIntent) shared.onIntent(); mod.ui.openPanel('hop'); }, 60);
-          },
+    // Ô cắm itemTooltip chỉ để biết thẻ đang mở là món nào; không hiện gì.
+    mod.ui.addSlot('itemTooltip', { id: 'hop', mount(el, _tt, itemId) { shared.lastTip = itemId; el.style.display = 'none'; } });
+
+    // ---- Nút nằm trong hàng nút đầu thẻ, ngay sau biểu tượng khóa ----
+    // Game hay đổi tên nút (Khóa → Tháo/Dời → Vận chuyển/Vứt) nên không dò theo chữ: hàng nút = phần tử cha chứa từ 2 nút có chữ trở lên,
+    // nút khóa = nút đầu tiên của hàng. Thẻ = tổ tiên nhỏ nhất chứa đúng một hàng như vậy và tên món.
+    const norm = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const textBtns = (row) => [...row.children].filter((b) => b.tagName === 'BUTTON' && norm(b.textContent).length > 1);
+    const headerRowOf = (b) => { const r = b.parentElement; return r && textBtns(r).length >= 2 ? r : null; };
+    const rowsIn = (el) => new Set([...el.querySelectorAll('button')].map(headerRowOf).filter(Boolean));
+    const lineageAll = () => {
+      const nv = runNow()?.nhanVat; const set = new Set();
+      for (const id of Object.keys(bagOf())) if (bagOf()[id] > 0) set.add(id);
+      for (const m of nv?.kinhMach?.manh ?? []) if (m?.item) set.add(m.item);
+      return [...set].filter((id) => itemBase(id) === LINEAGE_ID && !biKhoa(id));
+    };
+    // Đoán món của thẻ: ưu tiên món vừa mở (slot), không thì khớp theo tên (tên dài nhất thắng)
+    function resolveCard(card) {
+      const text = norm(card.textContent);
+      const hit = lineageAll().filter((id) => text.includes(norm(defOf(id)?.ten)));
+      if (!hit.length) return undefined;
+      if (shared.lastTip && hit.includes(shared.lastTip)) return shared.lastTip;
+      hit.sort((x, y) => norm(defOf(y).ten).length - norm(defOf(x).ten).length);
+      return hit[0];
+    }
+    function injectButtons() {
+      if (!runNow()) return;
+      const seen = new Set();
+      for (const b of document.querySelectorAll('button')) {
+        const row = headerRowOf(b);
+        if (!row || seen.has(row)) continue; seen.add(row);
+        if (row.querySelector('[data-hcp]')) continue;
+        let card = row; let id;
+        for (let i = 0; i < 8 && card && !id; i++) {
+          card = card.parentElement;
+          if (!card || rowsIn(card).size > 1) break; // quá thẻ: dừng
+          id = resolveCard(card);
+        }
+        if (!id) continue;
+        const cardEl = card;
+        const mau = textBtns(row)[0];
+        const btn = mau.cloneNode(false);
+        btn.removeAttribute('disabled'); btn.removeAttribute('title'); btn.removeAttribute('aria-label');
+        btn.setAttribute('data-hcp', '1');
+        btn.textContent = 'Hợp';
+        btn.title = 'Hợp nhất công pháp này';
+        btn.addEventListener('click', (e) => {
+          e.preventDefault(); e.stopPropagation();
+          if (dangDeo(id) || !(bagOf()[id] > 0) || biKhoa(id)) { tt.ui.toast('Hãy tháo công pháp khỏi kinh mạch (và mở khóa nếu đang khóa) rồi mới hợp.'); return; }
+          shared.intent = { base: id };
+          closeBag(cardEl);
+          setTimeout(() => { if (shared.onIntent) shared.onIntent(); mod.ui.openPanel('hop'); }, 60);
         });
-        el.append(btn);
-      },
-    });
+        const khoa = [...row.children].find((x) => x.tagName === 'BUTTON') ?? mau; // nút đầu hàng = biểu tượng khóa
+        khoa.after(btn);
+      }
+    }
+    let raf = 0;
+    new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; try { injectButtons(); } catch (e) { mod.log('injectButtons lỗi', e); } }); }).observe(document.body, { childList: true, subtree: true });
 
     mod.log('Hợp Nhất Công Pháp sẵn sàng');
   },

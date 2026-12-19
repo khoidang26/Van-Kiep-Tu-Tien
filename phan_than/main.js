@@ -266,22 +266,49 @@ const soOf = (run) => (tamThanhOf(run) ? Math.min(SO_TOI_DA, Math.max(1, Math.fl
       mount(el, tt2) { return dung(el, tt2); },
     });
 
-    // ---- Nút "Lĩnh ngộ" ngay trong thẻ món: dùng ô cắm chính thức itemTooltip (không phụ thuộc vào cách game vẽ hàng nút Tháo/Dời nên game đổi giao diện cũng không mất) ----
-    mod.ui.addSlot('itemTooltip', {
-      id: 'linh_ngo',
-      mount(el, tt2, itemId) {
-        if (String(itemId ?? '').split('~')[0] !== ITEM) { el.style.display = 'none'; return; }
-        el.style.cssText = 'margin-top:8px';
-        const btn = tt2.ui.kit.button({
-          text: 'Lĩnh ngộ', kind: 'flat', size: 'sm',
-          onClick: () => { if (chay('tam_thanh', { chiLinhNgo: true })) tt2.ui.toast('Đã lĩnh ngộ Nhất Khí Hóa Tam Thanh: Nghịch Thiên phẩm, 3 nguyên thần vào trận'); },
+    // ---- Nút nằm trong hàng nút đầu thẻ, ngay sau biểu tượng khóa ----
+    // Game hay đổi tên nút (Khóa → Tháo/Dời → Vận chuyển/Vứt) nên không dò theo chữ: hàng nút = phần tử cha chứa từ 2 nút có chữ trở lên,
+    // nút khóa = nút đầu tiên của hàng. Thẻ = tổ tiên nhỏ nhất chứa đúng một hàng như vậy và tên món.
+    const norm = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const textBtns = (row) => [...row.children].filter((b) => b.tagName === 'BUTTON' && norm(b.textContent).length > 1);
+    const headerRowOf = (b) => { const r = b.parentElement; return r && textBtns(r).length >= 2 ? r : null; };
+    const rowsIn = (el) => new Set([...el.querySelectorAll('button')].map(headerRowOf).filter(Boolean));
+    const TEN_CP = norm('Nguyên Thần Thứ Hai');
+    const laTheCuaTa = (card) => { const t = norm(card.textContent); return t.includes(TEN_CP) && t.includes('tâm pháp'); };
+    function chenNutLinhNgo() {
+      if (!tt.state().run) return;
+      const seen = new Set();
+      for (const b of document.querySelectorAll('button')) {
+        const row = headerRowOf(b);
+        if (!row || seen.has(row)) continue; seen.add(row);
+        if (row.querySelector('[data-pt-linhngo]')) continue;
+        let card = row; let ok = false;
+        for (let i = 0; i < 8 && card && !ok; i++) {
+          card = card.parentElement;
+          if (!card || rowsIn(card).size > 1) break; // quá thẻ: dừng
+          ok = laTheCuaTa(card);
+        }
+        if (!ok) continue;
+        const mau = textBtns(row)[0];
+        const btn = mau.cloneNode(false);
+        btn.removeAttribute('disabled'); btn.removeAttribute('title'); btn.removeAttribute('aria-label');
+        btn.setAttribute('data-pt-linhngo', '1');
+        btn.textContent = 'Lĩnh ngộ';
+        btn.title = 'Lĩnh ngộ Nhất Khí Hóa Tam Thanh (cần Viên mãn)';
+        btn.addEventListener('click', (e) => {
+          e.preventDefault(); e.stopPropagation();
+          if (chay('tam_thanh', { chiLinhNgo: true })) tt.ui.toast('Đã lĩnh ngộ Nhất Khí Hóa Tam Thanh: Nghịch Thiên phẩm, 3 nguyên thần vào trận');
         });
-        const hint = document.createElement('div');
-        hint.style.cssText = 'font-size:12px;opacity:.7;margin-top:4px';
-        hint.textContent = 'Lĩnh ngộ Nhất Khí Hóa Tam Thanh (cần Viên mãn)';
-        el.append(btn, hint);
-      },
-    });
+        const khoa = [...row.children].find((x) => x.tagName === 'BUTTON') ?? mau; // nút đầu hàng = biểu tượng khóa
+        khoa.after(btn);
+      }
+    }
+    let raf = 0;
+    new MutationObserver(() => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => { raf = 0; try { chenNutLinhNgo(); } catch (e) { mod.log('chèn nút Lĩnh ngộ lỗi', e); } });
+    }).observe(document.body, { childList: true, subtree: true });
+    chenNutLinhNgo();
 
     tt.subscribe(() => {
       const t = tom();
