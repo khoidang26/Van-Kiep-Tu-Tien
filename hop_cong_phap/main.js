@@ -368,11 +368,19 @@ const fmt = (n) => Number(n).toLocaleString('vi-VN');
     });
 
     const norm = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
-    const isKhoa = (b) => ['khóa', 'khoá', 'mở khóa', 'mở khoá'].includes(norm(b.textContent));
+    // Giao diện mới: nút Khóa chỉ còn là biểu tượng, hàng nút là [biểu tượng khóa] [Tháo] [Dời] [×]. Neo vào chữ Tháo/Dời (và Khóa cho bản cũ).
+    const isKhoa = (b) => ['khóa', 'khoá', 'mở khóa', 'mở khoá', 'tháo', 'dời'].includes(norm(b.textContent));
+    // Mọi bản Vô Danh Quyết (trong túi hoặc đang đặt trên kinh mạch, chưa khóa) để nhận ra thẻ
+    const lineageAll = () => {
+      const nv = runNow()?.nhanVat; const set = new Set();
+      for (const id of Object.keys(bagOf())) if (bagOf()[id] > 0) set.add(id);
+      for (const m of nv?.kinhMach?.manh ?? []) if (m?.item) set.add(m.item);
+      return [...set].filter((id) => itemBase(id) === LINEAGE_ID && !biKhoa(id));
+    };
     // Đoán món của thẻ: ưu tiên món vừa mở (slot), không thì khớp theo tên trong túi (tên dài nhất thắng)
     function resolveCard(card) {
       const text = norm(card.textContent);
-      const ids = lineageIds(); // chỉ Vô Danh Quyết và các bản đã hợp nhất mới có nút Hợp
+      const ids = lineageAll(); // chỉ Vô Danh Quyết và các bản đã hợp nhất mới có nút Hợp
       const hit = ids.filter((id) => text.includes(norm(defOf(id)?.ten)));
       if (!hit.length) return undefined;
       if (shared.lastTip && hit.includes(shared.lastTip)) return shared.lastTip;
@@ -390,17 +398,20 @@ const fmt = (n) => Number(n).toLocaleString('vi-VN');
     }
     function injectButtons() {
       if (!runNow()) return;
-      for (const khoa of document.querySelectorAll('button')) {
-        if (!isKhoa(khoa) || !khoa.parentElement) continue;
-        const row = khoa.parentElement;
+      const seen = new Set();
+      for (const khoa0 of document.querySelectorAll('button')) {
+        if (!isKhoa(khoa0) || !khoa0.parentElement) continue;
+        const row = khoa0.parentElement;
+        if (seen.has(row)) continue; seen.add(row);
         if (row.querySelector('[data-hcp]')) continue;
+        const khoa = [...row.children].filter((b) => b.tagName === 'BUTTON' && isKhoa(b)).pop() ?? khoa0;
         // lên tới thẻ chứa tên món (tối đa 8 cấp)
         let card = row; let id;
         for (let i = 0; i < 8 && card && !id; i++) {
           card = card.parentElement;
           if (!card) break;
           // leo quá thẻ (chứa nhiều nút Khóa của thẻ khác) thì dừng, tránh nhận nhầm tên ở thẻ khác
-          if ([...card.querySelectorAll('button')].filter(isKhoa).length > 1) break;
+          if (new Set([...card.querySelectorAll('button')].filter(isKhoa).map((b) => b.parentElement)).size > 1) break;
           id = resolveCard(card);
         }
         if (!id) continue;
@@ -412,6 +423,7 @@ const fmt = (n) => Number(n).toLocaleString('vi-VN');
         btn.title = 'Hợp nhất công pháp này';
         btn.addEventListener('click', (e) => {
           e.preventDefault(); e.stopPropagation();
+          if (dangDeo(id) || !(bagOf()[id] > 0) || !lineageIds().includes(id)) { tt.ui.toast('Hãy tháo công pháp khỏi kinh mạch (và mở khóa nếu đang khóa) rồi mới hợp.'); return; }
           shared.intent = { base: id };
           closeBag(card);
           // mở bảng gộp sau khi hành trang đã đóng (để lệnh đóng không đóng luôn bảng của mod)

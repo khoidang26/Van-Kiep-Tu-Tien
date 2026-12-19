@@ -266,26 +266,30 @@ const soOf = (run) => (tamThanhOf(run) ? Math.min(SO_TOI_DA, Math.max(1, Math.fl
       mount(el, tt2) { return dung(el, tt2); },
     });
 
-    // ---- Nút "Lĩnh ngộ" cạnh nút Khóa, chỉ trên thẻ của công pháp này (game không có chỗ cắm cho mod ở hàng nút gốc nên chèn vào DOM) ----
+    // ---- Nút "Lĩnh ngộ" cạnh nút Tháo/Dời, chỉ trên thẻ của công pháp này (game không có chỗ cắm cho mod ở hàng nút gốc nên chèn vào DOM) ----
     const norm = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
-    const isKhoa = (b) => ['khóa', 'khoá', 'mở khóa', 'mở khoá'].includes(norm(b.textContent));
+    // Giao diện mới: nút Khóa chỉ còn biểu tượng; hàng nút là [khóa] [Tháo] [Dời] [×] nên neo vào chữ Tháo/Dời (Khóa cho bản cũ)
+    const isKhoa = (b) => ['khóa', 'khoá', 'mở khóa', 'mở khoá', 'tháo', 'dời'].includes(norm(b.textContent));
     const TEN_CP = norm('Nguyên Thần Thứ Hai');
     const laTheCuaTa = (card) => {
       const text = norm(card.textContent);
       // đúng tên món, đúng là tâm pháp, và có dòng đặc trưng của mod
-      return text.includes(TEN_CP) && text.includes('tâm pháp') && text.includes('nhất khí hóa tam thanh');
+      return text.includes(TEN_CP) && text.includes('tâm pháp');
     };
     function chenNutLinhNgo() {
       if (!tt.state().run) return;
-      for (const khoa of document.querySelectorAll('button')) {
-        if (!isKhoa(khoa) || !khoa.parentElement) continue;
-        const row = khoa.parentElement;
+      const seen = new Set();
+      for (const khoa0 of document.querySelectorAll('button')) {
+        if (!isKhoa(khoa0) || !khoa0.parentElement) continue;
+        const row = khoa0.parentElement;
+        if (seen.has(row)) continue; seen.add(row);
         if (row.querySelector('[data-pt-linhngo]')) continue;
+        const khoa = [...row.children].filter((b) => b.tagName === 'BUTTON' && isKhoa(b)).pop() ?? khoa0;
         let card = row; let ok = false;
         for (let i = 0; i < 8 && card && !ok; i++) {
           card = card.parentElement;
           if (!card) break;
-          if ([...card.querySelectorAll('button')].filter(isKhoa).length > 1) break; // quá thẻ: dừng
+          if (new Set([...card.querySelectorAll('button')].filter(isKhoa).map((b) => b.parentElement)).size > 1) break; // quá thẻ: dừng
           ok = laTheCuaTa(card);
         }
         if (!ok) continue;
