@@ -6,6 +6,7 @@
 | Cheat Mod | `cheat_mod` |
 | Nguyên Thần Thứ Hai | `phan_than` |
 | Hợp Nhất Công Pháp | `hop_cong_phap` |
+| Vạn Hóa Tiên Thể (thể chất) | `van_hoa` |
 
 Phiên bản của từng mod nằm trong `mod.yaml` của thư mục đó.
 

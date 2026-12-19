@@ -1,0 +1,34 @@
+# Thể chất chuyển từ tệp the-chat-van_hoa_tien_the.json
+- id: the_chat.van_hoa_tien_the
+  ten: Vạn Hóa Tiên Thể
+  mo_ta: "Thiên sinh tiên thể, vạn đạo quy nguyên, thân hóa vạn vật, đạo diễn càn khôn. Thể chất này mang trong mình huyền diệu chi lực, có khả năng dung nạp vạn pháp, chuyển hóa vạn khí, diễn biến vạn đạo. Phàm linh khí, tiên nguyên, thần lực hay dị chủng đạo tắc, đều có thể hấp thu, luyện hóa và quy về bản thân, không bị câu thúc bởi bất kỳ thuộc tính hay pháp tắc nào.  Người sở hữu Vạn Hóa Tiên Thể, nhục thân tựa như một phương thiên địa, có thể tùy cơ biến hóa, thích ứng vạn cảnh, hóa giải dị lực, miễn nhiễm khắc chế. Khi giao chiến, thân thể tùy niệm mà biến, có thể diễn hóa vạn chủng phòng ngự, thích nghi với công kích của địch thủ, thậm chí lấy đạo của đối phương để phản chế đối phương. [Đa Năng: hiệu ứng có lợi +1 lượt · chiêu công hút huyết 15%]"
+  ti_le: 100
+  gia_chon: 0
+  khuon: |
+    5 5 5 5 5 f f 5 5 5 5 5 5
+    5 4 4 4 4 4 4 4 4 4 4 4 5
+    5 4 3 3 3 3 3 3 3 3 d 4 5
+    5 4 3 2 2 2 2 2 2 2 d 4 5
+    5 4 3 2 b 1 1 1 b 2 3 4 5
+    5 4 3 2 1 0 0 0 1 2 3 4 5
+    5 4 3 2 1 a D a 1 2 3 4 5
+    5 4 3 2 1 0 0 0 1 2 3 4 5
+    5 4 3 2 1 1 1 1 1 2 3 4 5
+    5 4 3 c c 2 2 2 2 2 3 4 5
+    5 4 3 3 3 3 3 3 3 3 3 4 5
+    5 e 4 4 4 4 4 4 4 4 4 e f
+    f 5 5 5 5 5 5 5 5 5 5 5 f
+  dac_tinh:
+    khi_huyet: 1
+    toc_do: 2
+    ho_the: 0.3
+    kiem_uy_luc: 0.1
+    the_uy_luc: 0.1
+    hoan_my_khi_huyet: 0.1
+    khang_hieu_ung: 0.3
+    duoc_khang: 0.3
+    tho_nhan: 0.3
+    dan_tran: 0.5
+    tho_pham_nhan: 100
+  net:
+    - { on: hit, dang: [cong], do: heal, to: self, base: dealt, ratio: 0.15 }
