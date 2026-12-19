@@ -360,33 +360,7 @@ const fmt = (n) => Number(n).toLocaleString('vi-VN');
 
     mod.ui.addPanel({ id: 'hop', title: 'Hợp Nhất Công Pháp', mount });
 
-    // ---- Nút "Hợp" cạnh nút Khóa trên thẻ công pháp (game không có chỗ cắm cho mod ở hàng nút gốc nên chèn vào DOM) ----
-    // Slot itemTooltip chỉ để biết thẻ đang mở là món nào (itemId); không hiện gì.
-    mod.ui.addSlot('itemTooltip', {
-      id: 'hop',
-      mount(el, _tt, itemId) { shared.lastTip = itemId; el.style.display = 'none'; },
-    });
-
-    const norm = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
-    // Giao diện mới: nút Khóa chỉ còn là biểu tượng, hàng nút là [biểu tượng khóa] [Tháo] [Dời] [×]. Neo vào chữ Tháo/Dời (và Khóa cho bản cũ).
-    const isKhoa = (b) => ['khóa', 'khoá', 'mở khóa', 'mở khoá', 'tháo', 'dời'].includes(norm(b.textContent));
-    // Mọi bản Vô Danh Quyết (trong túi hoặc đang đặt trên kinh mạch, chưa khóa) để nhận ra thẻ
-    const lineageAll = () => {
-      const nv = runNow()?.nhanVat; const set = new Set();
-      for (const id of Object.keys(bagOf())) if (bagOf()[id] > 0) set.add(id);
-      for (const m of nv?.kinhMach?.manh ?? []) if (m?.item) set.add(m.item);
-      return [...set].filter((id) => itemBase(id) === LINEAGE_ID && !biKhoa(id));
-    };
-    // Đoán món của thẻ: ưu tiên món vừa mở (slot), không thì khớp theo tên trong túi (tên dài nhất thắng)
-    function resolveCard(card) {
-      const text = norm(card.textContent);
-      const ids = lineageAll(); // chỉ Vô Danh Quyết và các bản đã hợp nhất mới có nút Hợp
-      const hit = ids.filter((id) => text.includes(norm(defOf(id)?.ten)));
-      if (!hit.length) return undefined;
-      if (shared.lastTip && hit.includes(shared.lastTip)) return shared.lastTip;
-      hit.sort((x, y) => norm(defOf(y).ten).length - norm(defOf(x).ten).length);
-      return hit[0];
-    }
+    // ---- Nút "Hợp" ngay trong thẻ món: dùng ô cắm chính thức itemTooltip (không phụ thuộc vào cách game vẽ hàng nút nên game đổi giao diện cũng không mất) ----
     // Đóng hành trang: đóng bảng Nhân vật qua store của game, bấm nút × của thẻ, rồi gửi phím Esc cho chắc
     function closeBag(card) {
       try { tt.src?.store?.useUi?.getState?.().dongPanel?.('nhanVat'); } catch { /* thử cách khác */ }
@@ -396,45 +370,25 @@ const fmt = (n) => Number(n).toLocaleString('vi-VN');
       } catch { /* bỏ qua */ }
       try { for (const t of [document, window]) t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true })); } catch { /* bỏ qua */ }
     }
-    function injectButtons() {
-      if (!runNow()) return;
-      const seen = new Set();
-      for (const khoa0 of document.querySelectorAll('button')) {
-        if (!isKhoa(khoa0) || !khoa0.parentElement) continue;
-        const row = khoa0.parentElement;
-        if (seen.has(row)) continue; seen.add(row);
-        if (row.querySelector('[data-hcp]')) continue;
-        const khoa = [...row.children].filter((b) => b.tagName === 'BUTTON' && isKhoa(b)).pop() ?? khoa0;
-        // lên tới thẻ chứa tên món (tối đa 8 cấp)
-        let card = row; let id;
-        for (let i = 0; i < 8 && card && !id; i++) {
-          card = card.parentElement;
-          if (!card) break;
-          // leo quá thẻ (chứa nhiều nút Khóa của thẻ khác) thì dừng, tránh nhận nhầm tên ở thẻ khác
-          if (new Set([...card.querySelectorAll('button')].filter(isKhoa).map((b) => b.parentElement)).size > 1) break;
-          id = resolveCard(card);
-        }
-        if (!id) continue;
-        const btn = khoa.cloneNode(false);
-        btn.removeAttribute('disabled');
-        btn.removeAttribute('title');
-        btn.setAttribute('data-hcp', '1');
-        btn.textContent = 'Hợp';
-        btn.title = 'Hợp nhất công pháp này';
-        btn.addEventListener('click', (e) => {
-          e.preventDefault(); e.stopPropagation();
-          if (dangDeo(id) || !(bagOf()[id] > 0) || !lineageIds().includes(id)) { tt.ui.toast('Hãy tháo công pháp khỏi kinh mạch (và mở khóa nếu đang khóa) rồi mới hợp.'); return; }
-          shared.intent = { base: id };
-          closeBag(card);
-          // mở bảng gộp sau khi hành trang đã đóng (để lệnh đóng không đóng luôn bảng của mod)
-          setTimeout(() => { if (shared.onIntent) shared.onIntent(); mod.ui.openPanel('hop'); }, 60);
+    mod.ui.addSlot('itemTooltip', {
+      id: 'hop',
+      mount(el, tt2, itemId) {
+        shared.lastTip = itemId;
+        if (!itemId || itemBase(itemId) !== LINEAGE_ID) { el.style.display = 'none'; return; }
+        el.style.cssText = 'margin-top:8px';
+        const btn = tt2.ui.kit.button({
+          text: 'Hợp', kind: 'flat', size: 'sm',
+          onClick: () => {
+            if (dangDeo(itemId) || !(bagOf()[itemId] > 0) || biKhoa(itemId)) { tt2.ui.toast('Hãy tháo công pháp khỏi kinh mạch (và mở khóa nếu đang khóa) rồi mới hợp.'); return; }
+            shared.intent = { base: itemId };
+            closeBag(el.closest('[role="dialog"]') ?? el.parentElement);
+            // mở bảng gộp sau khi hành trang đã đóng (để lệnh đóng không đóng luôn bảng của mod)
+            setTimeout(() => { if (shared.onIntent) shared.onIntent(); mod.ui.openPanel('hop'); }, 60);
+          },
         });
-        khoa.after(btn);
-      }
-    }
-    let raf = 0;
-    const obs = new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; try { injectButtons(); } catch (e) { mod.log('injectButtons lỗi', e); } }); });
-    obs.observe(document.body, { childList: true, subtree: true });
+        el.append(btn);
+      },
+    });
 
     mod.log('Hợp Nhất Công Pháp sẵn sàng');
   },
