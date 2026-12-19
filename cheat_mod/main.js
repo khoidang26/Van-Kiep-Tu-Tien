@@ -1,15 +1,6 @@
 // Cheat Mod: give linh thạch + give vật phẩm. Không có content/, chỉ có UI.
 (window.tuTienMods ??= []).push({
   id: 'cheat_mod', // phải trùng id trong mod.yaml
-  // Chỉ khi bật tùy chọn "dot_pha_chac" trong màn Mods thì mod mới đăng ký luật (và khi đó game khóa Giao đấu như mọi mod đổi luật).
-  boot(tt, mod) {
-    try {
-      if (mod.options?.dot_pha_chac !== true) return;
-      mod.modify('breakthroughChance', ({ value }) => {
-        try { return JSON.parse(localStorage.getItem('mod:cheat_mod:dotpha') || '{}').chac ? 1 : value; } catch { return value; }
-      });
-    } catch { /* bỏ qua */ }
-  },
   ready(tt, mod) {
     const STONES = [1000, 5000, 10000];
     const TYPE_NAMES = {
@@ -775,58 +766,6 @@
     }
     setInterval(() => { try { autoPillTick(); } catch (e) { mod.log('autoPill', e?.message ?? e); } }, 400);
 
-
-    // ---- Đột phá: chắc chắn thành công (qua luật breakthroughChance, cần bật tùy chọn trong màn Mods) và phẩm chất luôn Hoàn Mỹ (sửa phamChat trong save) ----
-    const DOT_KEY = 'mod:cheat_mod:dotpha';
-    const dotCfg = (() => { try { return { chac: false, hoan: false, ...JSON.parse(localStorage.getItem(DOT_KEY) || '{}') }; } catch { return { chac: false, hoan: false }; } })();
-    const saveDotCfg = () => { try { localStorage.setItem(DOT_KEY, JSON.stringify(dotCfg)); } catch { /* bỏ qua */ } };
-    const dotRuleOn = mod.options?.dot_pha_chac === true;
-    const REALM_TEN = { 2: 'Trúc Cơ', 3: 'Kết Đan', 4: 'Nguyên Anh', 5: 'Hóa Thần' };
-    const realmTen = (cg) => REALM_TEN[cg] ?? `Cảnh ${cg}`;
-    // Đặt phẩm chất Hoàn Mỹ cho cảnh giới `only` (hoặc mọi cảnh giới từ Trúc Cơ đến hiện tại). Trả số cảnh giới đã đổi.
-    function setHoanMy(only) {
-      let n = 0;
-      runOrDirect((ctx) => {
-        const nv = ctx.run?.nhanVat;
-        if (!nv) return;
-        nv.phamChat ??= {};
-        const cur = nv.canhGioi ?? 0;
-        for (let cg = 2; cg <= cur; cg++) {
-          if (only != null && cg !== only) continue;
-          if (nv.phamChat[cg] !== 'hoan_my') { nv.phamChat[cg] = 'hoan_my'; n++; }
-        }
-      });
-      return n;
-    }
-    setInterval(() => {
-      try {
-        if (!dotCfg.hoan) return;
-        const nv = tt.state().run?.nhanVat;
-        if (!nv || (nv.canhGioi ?? 0) < 2) return;
-        const g = nv.phamChat?.[nv.canhGioi];
-        if (g && g !== 'hoan_my') { setHoanMy(nv.canhGioi); tt.ui.toast(`Phẩm chất ${realmTen(nv.canhGioi)} đã đặt thành Hoàn Mỹ`); }
-      } catch (e) { mod.log('dotPha', e?.message ?? e); }
-    }, 700);
-
-    function buildDotUI(target) {
-      const lab = (text, cb) => { const l = mk('label', 'display:flex;align-items:center;gap:6px;margin:6px 0;cursor:pointer'); const c = document.createElement('input'); c.type = 'checkbox'; cb(c); const sp = mk('span'); sp.textContent = text; l.append(c, sp); return l; };
-      const note = mk('div', 'font-size:12px;opacity:.75;margin:4px 0');
-      note.textContent = dotRuleOn
-        ? 'Chắc chắn thành công: tỉ lệ đột phá đại cảnh giới luôn 100%. Vẫn bị chặn nếu chưa đủ điều kiện mở nút (tu vi chưa đầy…), và trận tâm ma (từ Nguyên Anh) vẫn phải thắng.'
-        : 'Để dùng "chắc chắn thành công": vào Cài đặt → Mod → Cheat Mod, bật tùy chọn "Đột phá chắc chắn" rồi tải lại trang (bật xong game khóa Giao đấu như mọi mod đổi luật).';
-      const cb1 = lab('Đột phá chắc chắn thành công (100%)', (c) => { c.checked = dotCfg.chac; c.disabled = !dotRuleOn; c.onchange = () => { dotCfg.chac = c.checked; saveDotCfg(); }; });
-      const note2 = mk('div', 'font-size:12px;opacity:.75;margin:4px 0');
-      note2.textContent = 'Phẩm chất Hoàn Mỹ: ngay khi đột phá xong, phẩm chất của cảnh giới đó được đặt thành Hoàn Mỹ (Hoàn Mỹ đạo cơ ở Trúc Cơ…). Chỉ sửa trong save, không cần tùy chọn.';
-      const cb2 = lab('Luôn đột phá ra phẩm Hoàn Mỹ', (c) => { c.checked = dotCfg.hoan; c.onchange = () => { dotCfg.hoan = c.checked; saveDotCfg(); }; });
-      const btn = mk('button', 'padding:6px 10px;margin-top:4px;cursor:pointer');
-      btn.textContent = 'Đặt Hoàn Mỹ cho mọi cảnh giới đã qua (từ Trúc Cơ)';
-      btn.onclick = () => {
-        if (!hasRun()) { tt.ui.toast('Chưa vào kiếp'); return; }
-        try { const n = setHoanMy(); tt.ui.toast(n ? `Đã đặt Hoàn Mỹ cho ${n} cảnh giới` : 'Các cảnh giới đã qua đều đã Hoàn Mỹ (hoặc chưa tới Trúc Cơ)'); } catch (e) { tt.ui.toast('Không đặt được: ' + (e?.message ?? e)); }
-      };
-      target.append(note, cb1, note2, cb2, btn);
-    }
-
     function buildPillUI(target, kit) {
       const lab = (text, cb) => { const l = mk('label', 'display:flex;align-items:center;gap:6px;margin:6px 0;cursor:pointer'); const c = document.createElement('input'); c.type = 'checkbox'; cb(c); const sp = mk('span'); sp.textContent = text; l.append(c, sp); return l; };
       const numRow = (text, prop, min, max) => {
@@ -1131,9 +1070,6 @@
       buildFamUI(famBox, kit);
       el.append(toggleBtn('Tự uống đan trong trận', pillBox), pillBox);
       const redrawPill = buildPillUI(pillBox, kit);
-      const dotBox = box('div', 'display:none');
-      el.append(toggleBtn('Đột phá chắc chắn / Hoàn Mỹ', dotBox), dotBox);
-      buildDotUI(dotBox);
 
       // Linh thạch
       const cur = box('div', 'margin:4px 0 8px;opacity:.85');
