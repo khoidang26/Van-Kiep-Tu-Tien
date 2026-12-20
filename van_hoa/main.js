@@ -69,46 +69,16 @@ const CONG_DOT_PHA = 0.15;
         el.append(document.createElement('br'), moi, document.createElement('br'), moi2); // cả khối là một phần tử: thêm xuống dòng rồi dòng mới
       }
     };
-    // Màn Đột phá ghi "Phẩm chất nếu thành: Hạ – Thượng" theo luật gốc; với thể chất này thực tế sẽ cao hơn một bậc nên đổi chữ cho khớp.
-    const BAC_TEN = { 'Hạ': 'Trung', 'Trung': 'Thượng', 'Thượng': 'Hoàn Mỹ', 'Hoàn Mỹ': 'Hoàn Mỹ' };
-    const dichBac = (t) => t.replace(/Hoàn Mỹ|Thượng|Trung|Hạ/g, (m) => BAC_TEN[m]).replace(/Hoàn Mỹ\s*[–-]\s*Hoàn Mỹ/g, 'Hoàn Mỹ');
-    const coTheChat = () => { try { return String(tt.state().run?.nhanVat?.theChat ?? '').endsWith(THE_CHAT); } catch { return false; } };
-    const daVa = new WeakMap(); // nút chữ → chữ đã ghi (tránh vá lại chính kết quả của mình)
-    function vaPhamXungKich(root) {
-      if (!root || root.nodeType !== 1 || !(root.textContent ?? '').includes('Phẩm chất nếu thành') || !coTheChat()) return;
-      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-      let thay = false, n;
-      while ((n = w.nextNode())) {
-        const v = n.nodeValue ?? '';
-        if (!thay) {
-          const i = v.indexOf('Phẩm chất nếu thành');
-          if (i < 0) continue;
-          const j = v.indexOf(':', i);
-          const duoi = j >= 0 ? v.slice(j + 1) : '';
-          if (/Hoàn Mỹ|Thượng|Trung|Hạ/.test(duoi)) {
-            if (daVa.get(n) !== v) { const moi = v.slice(0, j + 1) + dichBac(duoi); n.nodeValue = moi; daVa.set(n, moi); }
-            return;
-          }
-          thay = true; // chữ phẩm chất nằm ở nút kế tiếp
-        } else if (/Hoàn Mỹ|Thượng|Trung|Hạ/.test(v)) {
-          if (daVa.get(n) !== v) { const moi = dichBac(v); n.nodeValue = moi; daVa.set(n, moi); }
-          return;
-        }
-      }
-    }
     let raf = 0;
     const cho = new Set();
     new MutationObserver((ds) => {
-      for (const d of ds) {
-        for (const n of d.addedNodes) if (n.nodeType === 1) cho.add(n);
-        if (d.type === 'characterData' && d.target.parentElement) cho.add(d.target.parentElement.closest('div') ?? d.target.parentElement);
-      }
+      for (const d of ds) for (const n of d.addedNodes) if (n.nodeType === 1) cho.add(n);
       if (raf || !cho.size) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
         const ds2 = [...cho]; cho.clear();
-        for (const n of ds2) { try { xuLy(n); vaPhamXungKich(n.isConnected ? n : null); } catch (e) { mod.log('chèn dòng đột phá lỗi', e); } }
+        for (const n of ds2) { try { xuLy(n); } catch (e) { mod.log('chèn dòng đột phá lỗi', e); } }
       });
-    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    }).observe(document.body, { childList: true, subtree: true });
   },
 });
