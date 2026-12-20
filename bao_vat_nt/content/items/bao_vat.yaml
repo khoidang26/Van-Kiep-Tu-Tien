@@ -84,7 +84,7 @@
   tag: [di_bao]
   linh_luc: 2
   bi_dong:
-    dot_pha: 0.04
+    dot_pha: 0.12
     toc_do: 1.0
     chi_so: { khi_van: 4, ngo_tinh: 8 }
   noi_tai: { be_quan_linh_khi: 1, hai_duoc_them: 1, luyen_dan_them: 1 }
