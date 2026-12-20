@@ -6,6 +6,22 @@ const CONG_DOT_PHA = 0.15;
 (window.tuTienMods ??= []).push({
   id: 'van_hoa', // phải trùng id trong mod.yaml
   boot(tt, mod) {
+    // Phẩm chất đột phá +1 bậc (Hạ → Trung → Thượng → Hoàn Mỹ, tối đa Hoàn Mỹ). Game không có khóa này cho thể chất nên
+    // sau mỗi lần đột phá đại cảnh giới thành công (sự kiện `breakthrough`), mod nâng một bậc phẩm chất của cảnh giới vừa đạt.
+    const BAC = ['ha', 'trung', 'thuong', 'hoan_my'];
+    mod.addAction('nang_pham', (ctx, args, h) => {
+      const nv = ctx.run?.nhanVat;
+      if (!nv || !String(nv.theChat ?? '').endsWith(THE_CHAT)) return 'khong_tick';
+      const cg = nv.canhGioi;
+      const d = h.data() ?? {};
+      if (d[cg]) return 'khong_tick'; // cảnh giới này đã nâng rồi
+      if (!(cg >= 2)) return 'khong_tick'; // phẩm chất đột phá tính từ Trúc Cơ
+      const i = BAC.indexOf(nv.phamChat?.[cg] ?? 'trung'); // không ghi = Trung (như game)
+      if (i < 0) return 'khong_tick';
+      if (i < BAC.length - 1) nv.phamChat = { ...nv.phamChat, [cg]: BAC[i + 1] };
+      h.setData({ ...d, [cg]: true });
+      return 'khong_tick';
+    });
     mod.modify('breakthroughChance', ({ value }) => {
       try {
         const nv = tt.state().run?.nhanVat;
@@ -20,6 +36,9 @@ const CONG_DOT_PHA = 0.15;
   // Khung "Lợi" của thể chất do game tự sinh từ danh sách chỉ số và không có dòng cho tỉ lệ đột phá,
   // nên mod chèn thêm một dòng chữ vào khung đó (chỉ để hiển thị; phần cộng thật làm ở boot).
   ready(tt, mod) {
+    tt.on('breakthrough', (e) => {
+      try { if (e?.success) tt.game.modAction('van_hoa', 'nang_pham', {}); } catch (err) { mod.log('nâng phẩm chất lỗi', err); }
+    });
     const DONG = 'Tỉ lệ đột phá';
     const xuLy = (root) => {
       if (!root || root.nodeType !== 1 || root.querySelector?.('[data-van-hoa-dp]')) return;
@@ -36,13 +55,18 @@ const CONG_DOT_PHA = 0.15;
       const b = document.createElement('b');
       b.textContent = '+15%';
       moi.append(`${DONG} `, b, '.');
+      const moi2 = document.createElement('span');
+      moi2.setAttribute('data-van-hoa-dp', '2');
+      moi2.append('Phẩm chất đột phá ', Object.assign(document.createElement('b'), { textContent: '+1 bậc' }), ' (tối đa Hoàn Mỹ).');
       if ((el.textContent ?? '').trim().length < 120 && el.parentElement) {
         // mỗi dòng là một phần tử riêng: thêm một dòng ngay sau dòng "Chiêu trúng"
         const dong = el.cloneNode(false);
         dong.append(moi);
-        el.after(dong);
+        const dong2 = el.cloneNode(false);
+        dong2.append(moi2);
+        el.after(dong, dong2);
       } else {
-        el.append(document.createElement('br'), moi); // cả khối là một phần tử: thêm xuống dòng rồi dòng mới
+        el.append(document.createElement('br'), moi, document.createElement('br'), moi2); // cả khối là một phần tử: thêm xuống dòng rồi dòng mới
       }
     };
     let raf = 0;

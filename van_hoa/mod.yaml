@@ -2,11 +2,11 @@
 # Id mới của mod phải là the_chat.van_hoa_<tên>.
 id: van_hoa
 name: Vạn Hóa Tiên Thể
-version: 1.3.0
+version: 1.4.0
 api_version: 1
 author: Khoi
 description: |
   Thêm thể chất Vạn Hóa Tiên Thể: khí huyết +100%, tốc độ tu luyện +200%, hộ thể +30%, kháng hiệu ứng +30%,
-  đan dược giữ lâu và hiệu quả hơn, đánh trúng bằng chiêu công thì hút huyết 15% sát thương, +15% tỉ lệ đột phá.
+  đan dược giữ lâu và hiệu quả hơn, đánh trúng bằng chiêu công thì hút huyết 15% sát thương, +15% tỉ lệ đột phá, phẩm chất đột phá +1 bậc.
 
 script: main.js
