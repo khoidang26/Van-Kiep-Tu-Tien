@@ -2,7 +2,7 @@
 # Id mới của mod phải là the_chat.van_hoa_<tên>.
 id: van_hoa
 name: Vạn Hóa Tiên Thể
-version: 1.2.0
+version: 1.2.1
 api_version: 1
 author: Khoi
 description: |
