@@ -39,6 +39,7 @@ const CONG_DOT_PHA = 0.15;
       if ((el.textContent ?? '').trim().length < 120 && el.parentElement) {
         // mỗi dòng là một phần tử riêng: thêm một dòng ngay sau dòng "Chiêu trúng"
         const dong = el.cloneNode(false);
+        dong.style.display = 'block'; // dòng gốc có thể là phần tử nội tuyến: ép xuống dòng
         dong.append(moi);
         el.after(dong);
       } else {
