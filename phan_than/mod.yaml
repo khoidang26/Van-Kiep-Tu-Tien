@@ -2,7 +2,7 @@
 # Id mới của mod có dạng <tiền tố>.phan_than_<tên>: item.phan_than_…, enemy.phan_than_…, ev.phan_than_…
 id: phan_than
 name: Nguyên Thần Thứ Hai
-version: 1.5.1
+version: 1.6.0
 api_version: 1
 author: Mod người dùng
 description: |

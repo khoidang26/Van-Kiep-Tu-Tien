@@ -136,23 +136,22 @@ const soOf = (run) => (tamThanhOf(run) ? Math.min(SO_TOI_DA, Math.max(1, Math.fl
       return 'khong_tick';
     });
 
-    // Cốt lõi: thêm nguyên thần thứ hai (và sau Nhất Khí Hóa Tam Thanh: tổng 3) vào phe người chơi lúc dựng các bên của trận
-    mod.patch('core/combat/setup', 'dungCacBen', (goc) => (ctx, req) => {
-      const out = goc(ctx, req);
+    // Thêm nguyên thần (1 hoặc 3 tùy Nhất Khí Hóa Tam Thanh) vào danh sách đồng minh `dm`, chép từ bên ta `ta`.
+    function themNguyenThan(ctx, ta, dm) {
       try {
         const nv = ctx.run?.nhanVat;
-        if (!nv || !dangDat(nv) || !out?.ta || !Array.isArray(out.dm)) return out;
+        if (!nv || !dangDat(nv) || !ta || !Array.isArray(dm)) return;
+        if (dm.some((u) => u?.nguyenThanPhanThan)) return; // đã thêm rồi (tránh thêm hai lần khi hai chỗ vá cùng chạy)
         let toiDa = DONG_MINH_TOI_DA;
         try { toiDa = tt.core['balance/combat'].DONG_MINH_TOI_DA ?? toiDa; } catch { /* giữ dự phòng */ }
 
         const td = tienDo(nv);
-        const ta = out.ta;
-        const S = tt.core['combat/setup'];
+                const S = tt.core['combat/setup'];
         const so = soOf(ctx.run);
         const sucThem = Math.min(100, Math.max(10, Number(mod.options.suc_them ?? 100))) / 100;
 
         for (let i = 0; i < so; i++) {
-          if (out.dm.length >= toiDa) break;
+          if (dm.length >= toiDa) break;
           const k = i === 0 ? td.suc : td.suc * sucThem; // nguyên thần thêm có thể yếu hơn theo tùy chọn
           const ten = i === 0 ? `${ta.ten} (${TEN})` : `${ta.ten} (${TEN} ${i + 1})`;
 
@@ -192,14 +191,50 @@ const soOf = (run) => (tamThanhOf(run) ? Math.min(SO_TOI_DA, Math.max(1, Math.fl
           }
           u.doDung = [];
 
-          out.dm.push(u);
+          u.nguyenThanPhanThan = true;
+          dm.push(u);
           mod.log(`${ten} vào trận: sức ${Math.round(k * 100)}% (${td.bac})`);
         }
       } catch (e) {
         mod.log('không dựng được nguyên thần, bỏ qua:', e);
       }
+    }
+
+    // Trận thường / bí cảnh / tỉ thí...: thêm vào lúc dựng các bên của trận
+    mod.patch('core/combat/setup', 'dungCacBen', (goc) => (ctx, req) => {
+      const out = goc(ctx, req);
+      themNguyenThan(ctx, out?.ta, out?.dm);
       return out;
     });
+
+    // Vô Nhai Uyên: game dựng trận tầng với "không đồng minh" (startTowerFight) nên phải vá thêm hai chỗ:
+    //  - startTowerFight / towerFightPreview chỉ để nhớ ctx đang dựng trận tầng
+    //  - taoTran (dựng TranState) nhận danh sách đồng minh: nếu đang dựng trận tầng mà chưa có nguyên thần thì thêm vào
+    let towerCtx = null;
+    const boc = (goc) => (ctx, ...r) => { const cu = towerCtx; towerCtx = ctx; try { return goc(ctx, ...r); } finally { towerCtx = cu; } };
+    try {
+      mod.patch('core/tower/climb', 'startTowerFight', (goc) => (ctx, ...r) => {
+        const kq = boc(goc)(ctx, ...r);
+        try {
+          const nv = ctx.run?.nhanVat;
+          if (nv && dangDat(nv) && ctx.run?.tran && !(ctx.run.tran.dongMinh ?? []).some((u) => u?.nguyenThanPhanThan)) {
+            mod.log('Vô Nhai Uyên: chưa thêm được nguyên thần vào trận (game dựng trận tầng theo đường khác)');
+          }
+        } catch { /* bỏ qua */ }
+        return kq;
+      });
+    } catch (e) { mod.log('không vá được startTowerFight:', e); }
+    try { mod.patch('core/tower/climb', 'towerFightPreview', boc); } catch (e) { mod.log('không vá được towerFightPreview:', e); }
+    try {
+      mod.patch('core/combat/setup', 'taoTran', (goc) => (ta, dich, req, seed, dongMinh, fam) => {
+        let dm = dongMinh;
+        if (towerCtx) {
+          dm = Array.isArray(dongMinh) ? dongMinh : [];
+          themNguyenThan(towerCtx, ta, dm);
+        }
+        return goc(ta, dich, req, seed, dm, fam);
+      });
+    } catch (e) { mod.log('không vá được taoTran (nguyên thần chưa vào được Vô Nhai Uyên):', e); }
   },
 
   ready(tt, mod) {
