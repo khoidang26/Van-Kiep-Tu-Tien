@@ -2,11 +2,11 @@
 # Id mới của mod có dạng <tiền tố>.phan_than_<tên>: item.phan_than_…, enemy.phan_than_…, ev.phan_than_…
 id: phan_than
 name: Nguyên Thần Thứ Hai
-version: 1.6.0
+version: 1.7.0
 api_version: 1
 author: Mod người dùng
 description: |
-  Thêm công pháp Nguyên Thần Thứ Hai (tâm pháp vô sắc, chiếm 1 ô kinh mạch, phẩm Địa lên Thần theo tiến độ, yêu cầu Trúc Cơ). Đặt lên lưới kinh mạch thì mỗi lần vào trận
+  Thêm công pháp Nguyên Thần Thứ Hai (tâm pháp vô sắc, chiếm 1 ô kinh mạch, phẩm Địa, lĩnh ngộ Nhất Khí Hóa Tam Thanh thì lên thẳng Nghịch Thiên, yêu cầu Trúc Cơ). Đặt lên lưới kinh mạch thì mỗi lần vào trận
   sẽ có một nguyên thần thứ hai của chính ngươi đứng cùng phe, dùng đúng chiêu và chỉ số của ngươi. Mạnh dần theo độ thuần thục của công pháp;
   khi tu luyện đến Viên mãn thì sức chiến đấu bằng bản gốc, và có thể lĩnh ngộ Nhất Khí Hóa Tam Thanh (phẩm Nghịch Thiên) để triệu hồi thêm 2 nguyên thần, tổng cộng 3.
   Dùng mod.patch (code layer), thử trên bản game đã kiểm tra.

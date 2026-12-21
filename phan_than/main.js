@@ -47,24 +47,16 @@ const soOf = (run) => (tamThanhOf(run) ? Math.min(SO_TOI_DA, Math.max(1, Math.fl
       return id === ITEM ? Math.max(value, 0.35) : value;
     });
 
-    // Phẩm hiển thị theo tiến độ: Địa → Thiên → Tiên → Thần (Viên mãn). Phẩm gốc trong dữ liệu giữ Địa,
-    // nên yêu cầu cảnh giới (Trúc Cơ) không đổi khi lên phẩm.
+    // Phẩm hiển thị: Địa phẩm; lĩnh ngộ Nhất Khí Hóa Tam Thanh thì lên thẳng Nghịch Thiên phẩm (không còn lên Thiên / Tiên / Thần theo tiến độ).
+    // Phẩm gốc trong dữ liệu giữ Địa nên yêu cầu cảnh giới (Trúc Cơ) không đổi.
     // Màu lấy thẳng từ biến CSS của game (--pham-N) để luôn đúng màu phẩm; chỉ dùng màu dự phòng khi không đọc được
     const MAU_DU = { 4: '#9b59d0', 5: '#5fb0ff', 6: '#f06ab4', 7: '#e04a3f', 8: '#ffb02e' };
     const mauGame = (n) => {
       try { return getComputedStyle(document.documentElement).getPropertyValue(`--pham-${n}`).trim() || MAU_DU[n]; } catch { return MAU_DU[n]; }
     };
     const TEN_PHAM = { 4: 'Địa phẩm', 5: 'Thiên phẩm', 6: 'Tiên phẩm', 7: 'Thần phẩm', 8: 'Nghịch Thiên phẩm' };
-    const PHAM = [4, 5, 6, 7, 8].map((n) => ({ pham: n, ten: TEN_PHAM[n], get mau() { return mauGame(n); } }));
-    const phamHienTai = () => {
-      const nv = tt.state().run?.nhanVat;
-      if (!nv || !nv.kinhMach?.daLinhNgo?.includes(ITEM)) return PHAM[0];
-      const td = tienDo(nv);
-      if (td.vienMan) return tamThanhOf(tt.state().run) ? PHAM[4] : PHAM[3];
-      if (td.thuanThuc >= 0.999) return PHAM[2];
-      if (td.thuanThuc >= 0.5 + 1 / 3 + 1e-6) return PHAM[1];
-      return PHAM[0];
-    };
+    const PHAM = [4, 8].map((n) => ({ pham: n, ten: TEN_PHAM[n], get mau() { return mauGame(n); } }));
+    const phamHienTai = () => (tamThanhOf(tt.state().run) ? PHAM[1] : PHAM[0]);
     const idOf = (item) => (typeof item === 'string' ? item : item?.id);
 
     // Hai hook hiển thị phẩm dưới đây là thử nghiệm: nếu game không có hook này thì bỏ qua, không làm hỏng mod.
@@ -88,8 +80,7 @@ const soOf = (run) => (tamThanhOf(run) ? Math.min(SO_TOI_DA, Math.max(1, Math.fl
       try { ten = phamHienTai().ten; } catch { /* giữ mặc định */ }
       return [
         ...(Array.isArray(value) ? value : []),
-        `Phẩm hiện tại: ${ten}. Lên phẩm theo bậc: Tiểu thành → Thiên phẩm, Đại thành → Tiên phẩm, Viên mãn → Thần phẩm, lĩnh ngộ Nhất Khí Hóa Tam Thanh → Nghịch Thiên phẩm.`,
-        'Yêu cầu tu luyện: Trúc Cơ, không đổi dù phẩm cao hơn.',
+        `Phẩm hiện tại: ${ten}. Lĩnh ngộ Nhất Khí Hóa Tam Thanh thì từ Địa phẩm lên thẳng Nghịch Thiên phẩm.`,
         `Vào trận: sinh một nguyên thần thứ hai của ngươi, sức ${Math.round(SUC_DAU * 100)}% khi mới đặt, tăng theo độ thuần thục và số năm nằm trên lưới.`,
         'Viên mãn: nguyên thần có khí huyết, pháp lực, chiêu thức bằng bản gốc.',
         'Sau Viên mãn có thể lĩnh ngộ Nhất Khí Hóa Tam Thanh (Nghịch Thiên phẩm): triệu hồi thêm 2 nguyên thần, tổng cộng 3.',
@@ -344,6 +335,45 @@ const soOf = (run) => (tamThanhOf(run) ? Math.min(SO_TOI_DA, Math.max(1, Math.fl
       raf = requestAnimationFrame(() => { raf = 0; try { chenNutLinhNgo(); } catch (e) { mod.log('chèn nút Lĩnh ngộ lỗi', e); } });
     }).observe(document.body, { childList: true, subtree: true });
     chenNutLinhNgo();
+
+    // Thẻ và khung rê chuột của game vẫn ghi phẩm gốc (Địa) dù hook phẩm đã đổi, nên khi đã lĩnh ngộ Nhất Khí Hóa Tam Thanh
+    // thì đổi luôn chữ "Địa phẩm" của công pháp này thành "Nghịch Thiên phẩm" (kèm màu phẩm 8) trong thẻ / khung đang hiện.
+    const daTamThanh = () => { try { return !!tt.state().run?.modData?.phan_than?.tam_thanh; } catch { return false; } };
+    const mauNT = () => { try { return getComputedStyle(document.documentElement).getPropertyValue('--pham-8').trim() || '#ffb02e'; } catch { return '#ffb02e'; } };
+    function vaPhamNghichThien(root) {
+      if (!root || root.nodeType !== 1 || !daTamThanh()) return;
+      if (!(root.textContent ?? '').includes('Địa phẩm')) return;
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const ds = []; let n;
+      while ((n = w.nextNode())) if ((n.nodeValue ?? '').includes('Địa phẩm')) ds.push(n);
+      for (const t of ds) {
+        // chỉ đổi khi nút chữ nằm trong khung nhỏ có tên công pháp này (khung rê chuột hoặc thẻ), không đụng vào món khác
+        let up = t.parentElement; let ok = false;
+        for (let i = 0; i < 4 && up && !ok; i++) {
+          const tx = up.textContent ?? '';
+          ok = tx.length < 600 && norm(tx).includes(TEN_CP) && (tx.match(/(?:Phàm|Hoàng|Huyền|Địa|Thiên|Tiên|Thần|Nghịch Thiên) phẩm/g) ?? []).length === 1; // khung chỉ chứa đúng một nhãn phẩm
+          if (!ok) up = up.parentElement;
+        }
+        if (!ok) continue;
+        t.nodeValue = t.nodeValue.replace('Địa phẩm', 'Nghịch Thiên phẩm');
+        const pe = t.parentElement;
+        if (pe && (pe.textContent ?? '').trim() === 'Nghịch Thiên phẩm') pe.style.color = mauNT();
+      }
+    }
+    let raf2 = 0;
+    const cho2 = new Set();
+    new MutationObserver((ds) => {
+      for (const d of ds) {
+        for (const x of d.addedNodes) if (x.nodeType === 1) cho2.add(x);
+        if (d.type === 'characterData' && d.target.parentElement) cho2.add(d.target.parentElement);
+      }
+      if (raf2 || !cho2.size) return;
+      raf2 = requestAnimationFrame(() => {
+        raf2 = 0;
+        const xs = [...cho2]; cho2.clear();
+        for (const x of xs) { try { vaPhamNghichThien(x.isConnected ? x : null); } catch (e) { mod.log('đổi chữ phẩm lỗi', e); } }
+      });
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
 
     tt.subscribe(() => {
       const t = tom();

@@ -1,5 +1,5 @@
 # Công pháp Vô Sắc: loai cong_phap, không có chiêu = tâm pháp; hinh ["X"] = chiếm đúng 1 ô kinh mạch; he vo_sac = vô sắc (đặt được mọi ô màu).
-# Phẩm gốc Địa (4), yêu cầu Trúc Cơ (canh_gioi 1: giữ theo ý người dùng, game chỉ cảnh báo). linh_luc 2.75 và giá 1200 nằm trong khung Địa phẩm. Phẩm hiển thị lên Thiên / Tiên / Thần theo tiến độ trong main.js.
+# Phẩm gốc Địa (4), yêu cầu Trúc Cơ (canh_gioi 1: giữ theo ý người dùng, game chỉ cảnh báo). linh_luc 2.75 và giá 1200 nằm trong khung Địa phẩm. Phẩm hiển thị đổi từ Địa lên Nghịch Thiên khi lĩnh ngộ Nhất Khí Hóa Tam Thanh (xử lý trong main.js).
 # Tác dụng phân thân nằm trong main.js (mod.patch dungCacBen), không nằm ở YAML.
 - id: item.phan_than_vo_sac_quyet
   ten: Nguyên Thần Thứ Hai
