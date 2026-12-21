@@ -9,6 +9,15 @@ const SUC_DAU = 0.25; // sức phân thân (so với bản gốc) khi vừa đ�
 const DONG_MINH_TOI_DA = 11;
 const TEN = 'Nguyên Thần';
 const SO_TOI_DA = 3; // Nhất Khí Hóa Tam Thanh: tổng 3 nguyên thần
+const laCP = (id) => typeof id === 'string' && (id === ITEM || id.startsWith(ITEM + '~'));
+/** id công pháp hiện tại của nhân vật: bản Nghịch Thiên (biến thể) nếu có, không thì bản gốc */
+const idCP = (nv) => {
+  const km = nv?.kinhMach ?? {};
+  for (const m of km.manh ?? []) if (laCP(m.item) && m.item !== ITEM) return m.item;
+  for (const k of Object.keys(nv?.tuiDo ?? {})) if (laCP(k) && k !== ITEM) return k;
+  for (const k of km.daLinhNgo ?? []) if (laCP(k) && k !== ITEM) return k;
+  return ITEM;
+};
 const dataOf = (run) => run?.modData?.phan_than ?? {};
 const tamThanhOf = (run) => !!dataOf(run).tam_thanh;
 const soOf = (run) => (tamThanhOf(run) ? Math.min(SO_TOI_DA, Math.max(1, Math.floor(dataOf(run).so ?? SO_TOI_DA))) : 1); // dự phòng nếu không đọc được hằng số của game
@@ -17,14 +26,14 @@ const soOf = (run) => (tamThanhOf(run) ? Math.min(SO_TOI_DA, Math.max(1, Math.fl
   id: 'phan_than', // phải trùng id trong mod.yaml
   boot(tt, mod) {
     const clone = (v) => (v === undefined ? undefined : structuredClone(v));
-    const dangDat = (nv) => !!nv?.kinhMach?.manh?.some((m) => m.item === ITEM);
+    const dangDat = (nv) => !!nv?.kinhMach?.manh?.some((m) => laCP(m.item));
 
     /** Tiến độ luyện: { co, thuanThuc, nam, namCan, p (0..1), vienMan, suc (0..1), bac (tên bậc) } */
     function tienDo(nv) {
       const K = tt.core['character/kinh_mach'];
       const namCan = NAM_VIEN_MAN[mod.options.vien_man_nam] ?? NAM_VIEN_MAN.nhanh;
-      const thuanThuc = K.masteryOf(nv, ITEM); // 0.5 (mới đặt) → 1 (Đại thành)
-      const nam = nv.kinhMach?.wornYears?.[ITEM] ?? 0; // năm cộng dồn nằm trên lưới
+      const thuanThuc = K.masteryOf(nv, idCP(nv)); // 0.5 (mới đặt) → 1 (Đại thành)
+      const nam = nv.kinhMach?.wornYears?.[idCP(nv)] ?? 0; // năm cộng dồn nằm trên lưới
       const a = Math.min(1, Math.max(0, (thuanThuc - 0.5) / 0.5)); // nửa đầu: thuần thục
       const b = Math.min(1, nam / namCan); // nửa sau: số năm trên lưới
       const vienMan = thuanThuc >= 1 && nam >= namCan;
@@ -44,7 +53,7 @@ const soOf = (run) => (tamThanhOf(run) ? Math.min(SO_TOI_DA, Math.max(1, Math.fl
     // Công pháp rơi dễ hơn từ Vô Sắc Linh Ảnh (mặc định của "rơi hiếm" khá thấp)
     mod.modify('dropChance', ({ item, value }) => {
       const id = typeof item === 'string' ? item : item?.id;
-      return id === ITEM ? Math.max(value, 0.35) : value;
+      return laCP(id) ? Math.max(value, 0.35) : value;
     });
 
     // Phẩm hiển thị: Địa phẩm; lĩnh ngộ Nhất Khí Hóa Tam Thanh thì lên thẳng Nghịch Thiên phẩm (không còn lên Thiên / Tiên / Thần theo tiến độ).
@@ -62,20 +71,20 @@ const soOf = (run) => (tamThanhOf(run) ? Math.min(SO_TOI_DA, Math.max(1, Math.fl
     // Hai hook hiển thị phẩm dưới đây là thử nghiệm: nếu game không có hook này thì bỏ qua, không làm hỏng mod.
     try {
       mod.modify('itemTile', ({ item, value }) => {
-        if (idOf(item) !== ITEM) return value;
+        if (!laCP(idOf(item))) return value;
         try { const p = phamHienTai(); return { ...value, pham: p.pham, color: p.mau }; } catch { return value; }
       });
     } catch (e) { mod.log('bỏ qua hook itemTile:', e); }
     try {
       mod.modify('itemCard', ({ item, value }) => {
-        if (idOf(item) !== ITEM) return value;
+        if (!laCP(idOf(item))) return value;
         try { const p = phamHienTai(); return { ...value, pham: { label: p.ten, color: p.mau } }; } catch { return value; }
       });
     } catch (e) { mod.log('bỏ qua hook itemCard:', e); }
 
     // Dòng mô tả thêm trên thẻ công pháp
     mod.modify('itemTooltip', ({ item, value }) => {
-      if (idOf(item) !== ITEM) return value;
+      if (!laCP(idOf(item))) return value;
       let ten = PHAM[0].ten;
       try { ten = phamHienTai().ten; } catch { /* giữ mặc định */ }
       return [
@@ -89,7 +98,7 @@ const soOf = (run) => (tamThanhOf(run) ? Math.min(SO_TOI_DA, Math.max(1, Math.fl
 
     // Hành động của nút "Nhận công pháp": cho vật vào túi
     mod.addAction('nhan_cong_phap', (ctx) => {
-      tt.core['kernel/effects'].applyEffects([{ add_item: ITEM }], ctx);
+      tt.core['kernel/effects'].applyEffects([{ add_item: idCP(ctx.run.nhanVat) }], ctx);
       return 'khong_tick';
     });
 
@@ -97,16 +106,46 @@ const soOf = (run) => (tamThanhOf(run) ? Math.min(SO_TOI_DA, Math.max(1, Math.fl
     mod.addAction('tang_tien_do', (ctx) => {
       const km = ctx.run.nhanVat.kinhMach;
       const loi = (t) => new (tt.core['kernel/context'].LoiNguoiChoi)(t);
-      if (!km.daLinhNgo?.includes(ITEM)) throw loi('Cần có công pháp và đặt lên lưới kinh mạch ít nhất một lần trước.');
-      const m = tt.core['character/kinh_mach'].masteryOf(ctx.run.nhanVat, ITEM);
+      if (!km.daLinhNgo?.some(laCP)) throw loi('Cần có công pháp và đặt lên lưới kinh mạch ít nhất một lần trước.');
+      const m = tt.core['character/kinh_mach'].masteryOf(ctx.run.nhanVat, idCP(ctx.run.nhanVat));
       if (m < 0.999) {
         const moc = [0.5 + 0.5 / 3, 0.5 + 1 / 3, 1]; // Nhập môn, Tiểu thành, Đại thành (Sơ khuy là 0.5)
-        km.mastery = { ...(km.mastery ?? {}), [ITEM]: moc.find((x) => x > m + 1e-6) };
+        km.mastery = { ...(km.mastery ?? {}), [idCP(ctx.run.nhanVat)]: moc.find((x) => x > m + 1e-6) };
       } else {
         const can = NAM_VIEN_MAN[mod.options.vien_man_nam] ?? NAM_VIEN_MAN.nhanh;
-        if ((km.wornYears?.[ITEM] ?? 0) >= can) throw loi('Công pháp đã Viên mãn.');
-        km.wornYears = { ...(km.wornYears ?? {}), [ITEM]: can };
+        if ((km.wornYears?.[idCP(ctx.run.nhanVat)] ?? 0) >= can) throw loi('Công pháp đã Viên mãn.');
+        km.wornYears = { ...(km.wornYears ?? {}), [idCP(ctx.run.nhanVat)]: can };
       }
+      return 'khong_tick';
+    });
+
+    // Đổi công pháp sang vật phẩm Nghịch Thiên thật (biến thể) để túi đồ xếp vào nhóm Nghịch Thiên.
+    // Thử lần lượt vài bộ chỉ số vì không chắc bộ nào qua kiểm tra của game; lỗi thì bỏ qua, mod vẫn chạy (chỉ còn đổi chữ hiển thị).
+    function doiNghichThien(ctx, h) {
+      const nv = ctx.run.nhanVat;
+      if (idCP(nv) !== ITEM) return true; // đã đổi rồi
+      const bi = { toc_do: 0.45, dot_pha: 0.08, khang_tam_ma: 0.06 };
+      const thu = [
+        { pham_cap: 8, canh_gioi: 1, gia: 10000, linh_luc: 5.5, tag: ['phan_than', 'di_bao'], bi_dong: bi },
+        { pham_cap: 8, canh_gioi: 2, gia: 10000, linh_luc: 5.5, tag: ['phan_than', 'di_bao'], bi_dong: bi },
+        { pham_cap: 8, canh_gioi: 2, gia: 10000, linh_luc: 5.5, tag: ['phan_than', 'di_bao'] },
+        { pham_cap: 8 },
+      ];
+      let moi = null; let loiCuoi = null;
+      for (const p of thu) { try { moi = h.addItemVariant(ITEM, p); break; } catch (e) { loiCuoi = e; } }
+      if (!moi) { mod.log('không tạo được bản Nghịch Thiên:', loiCuoi); const d = h.data() ?? {}; h.setData({ ...d, loi_bien_the: String(loiCuoi?.message ?? loiCuoi) }); return false; }
+      const km = nv.kinhMach ?? (nv.kinhMach = {});
+      for (const m of km.manh ?? []) if (m.item === ITEM) m.item = moi;
+      if (nv.tuiDo && nv.tuiDo[ITEM] !== undefined) { nv.tuiDo[moi] = (nv.tuiDo[moi] ?? 0) + nv.tuiDo[ITEM]; delete nv.tuiDo[ITEM]; }
+      if (km.mastery && ITEM in km.mastery) { km.mastery[moi] = km.mastery[ITEM]; delete km.mastery[ITEM]; }
+      if (km.wornYears && ITEM in km.wornYears) { km.wornYears[moi] = km.wornYears[ITEM]; delete km.wornYears[ITEM]; }
+      if (Array.isArray(km.daLinhNgo)) km.daLinhNgo = km.daLinhNgo.map((x) => (x === ITEM ? moi : x));
+      const d = h.data() ?? {}; h.setData({ ...d, bien_the: moi, loi_bien_the: undefined });
+      return true;
+    }
+    // Cho bản lưu đã lĩnh ngộ từ trước: đổi sang vật phẩm Nghịch Thiên khi bấm (nút tự gọi ở ready)
+    mod.addAction('doi_pham', (ctx, args, h) => {
+      if (tamThanhOf(ctx.run) && !ctx.run.tran) doiNghichThien(ctx, h);
       return 'khong_tick';
     });
 
@@ -117,9 +156,10 @@ const soOf = (run) => (tamThanhOf(run) ? Math.min(SO_TOI_DA, Math.max(1, Math.fl
       const d = h.data() ?? {};
       if (args?.chiLinhNgo && d.tam_thanh) throw loi('Đã lĩnh ngộ Nhất Khí Hóa Tam Thanh rồi.');
       if (!d.tam_thanh) {
-        if (!nv.kinhMach?.daLinhNgo?.includes(ITEM)) throw loi('Cần lĩnh ngộ công pháp trước.');
+        if (!nv.kinhMach?.daLinhNgo?.some(laCP)) throw loi('Cần lĩnh ngộ công pháp trước.');
         if (!tienDo(nv).vienMan) throw loi('Cần tu luyện công pháp đến Viên mãn mới lĩnh ngộ được Nhất Khí Hóa Tam Thanh.');
         h.setData({ ...d, tam_thanh: true, so: SO_TOI_DA });
+        try { doiNghichThien(ctx, h); } catch (e) { mod.log('doiNghichThien lỗi:', e); }
       } else {
         const so = Math.min(SO_TOI_DA, Math.max(1, Math.floor(d.so ?? SO_TOI_DA)));
         h.setData({ ...d, so: so >= SO_TOI_DA ? 1 : so + 1 });
@@ -234,15 +274,31 @@ const soOf = (run) => (tamThanhOf(run) ? Math.min(SO_TOI_DA, Math.max(1, Math.fl
     const tom = () => {
       const nv = tt.state().run?.nhanVat;
       if (!nv) return null;
-      const co = !!nv.kinhMach?.manh?.some((m) => m.item === ITEM);
-      const thuanThuc = K().masteryOf(nv, ITEM);
-      const nam = nv.kinhMach?.wornYears?.[ITEM] ?? 0;
+      const co = !!nv.kinhMach?.manh?.some((m) => laCP(m.item));
+      const thuanThuc = K().masteryOf(nv, idCP(nv));
+      const nam = nv.kinhMach?.wornYears?.[idCP(nv)] ?? 0;
       const can = namCan();
       const vienMan = thuanThuc >= 1 && nam >= can;
       const p = vienMan ? 1 : Math.min(0.999, 0.5 * Math.min(1, Math.max(0, (thuanThuc - 0.5) / 0.5)) + 0.5 * Math.min(1, nam / can));
       const run = tt.state().run;
-      return { tam: tamThanhOf(run), so: soOf(run), m: thuanThuc, co, nam, can, vienMan, suc: 0.25 + 0.75 * p, bac: vienMan ? 'Viên mãn' : K().masteryTier(thuanThuc), daLinhNgo: nv.kinhMach?.daLinhNgo?.includes(ITEM) };
+      return { tam: tamThanhOf(run), so: soOf(run), m: thuanThuc, co, nam, can, vienMan, suc: 0.25 + 0.75 * p, bac: vienMan ? 'Viên mãn' : K().masteryTier(thuanThuc), daLinhNgo: nv.kinhMach?.daLinhNgo?.some(laCP) };
     };
+
+    // Bản lưu đã lĩnh ngộ từ trước: thử đổi sang vật phẩm Nghịch Thiên một lần mỗi lần mở trang (ngoài trận)
+    let daThuDoi = false;
+    const thuDoi = () => {
+      if (daThuDoi) return;
+      try {
+        const run = tt.state().run;
+        if (!run?.nhanVat || run.tran || !tamThanhOf(run) || idCP(run.nhanVat) !== ITEM) return;
+        daThuDoi = true;
+        tt.game.modAction('phan_than', 'doi_pham', {});
+        const l = tt.state().run?.modData?.phan_than?.loi_bien_the;
+        if (l) tt.ui.toast('Nguyên Thần Thứ Hai: chưa đổi được sang vật phẩm Nghịch Thiên: ' + l);
+      } catch (e) { mod.log('thuDoi lỗi:', e); }
+    };
+    try { tt.subscribe(thuDoi); } catch { /* bỏ qua */ }
+    setTimeout(thuDoi, 1500);
 
     if (mod.options.bao) {
       tt.on('combatStart', () => {
